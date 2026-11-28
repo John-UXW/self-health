@@ -537,6 +537,8 @@ let weightInputs  = {};
 let exerciseNotes = {};
 // 운동 표시 순서(원본 블록 인덱스 배열, 요일별). 체크/기록은 원본 인덱스 기준이라 영향 없음
 let blockOrder = {};
+// 기록 날짜별 마지막 수정 시각(ms) — 기기 간 병합 기준
+let histTs = {};
 let orderEdit = false;
 // 운동 기록: { 'YYYY-MM-DD': { dayKey, checks, runDone, weights } }
 let workoutHistory = {};
@@ -641,9 +643,10 @@ function syncTodayHistoryWeights() {
 
 function saveToStorage() {
   syncTodayHistoryWeights();
+  try { trackChanges(); } catch(_) {}
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, blockOrder,
+      checks, runDone, weightInputs, exerciseNotes, blockOrder, histTs,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
       orderVer: 5,
@@ -660,7 +663,7 @@ function saveToStorage() {
 function saveToFile() {
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, blockOrder,
+      checks, runDone, weightInputs, exerciseNotes, blockOrder, histTs,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
       orderVer: 5,
@@ -724,7 +727,7 @@ function saveToFile() {
 function exportData() {
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, blockOrder,
+      checks, runDone, weightInputs, exerciseNotes, blockOrder, histTs,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
       orderVer: 5,
@@ -750,6 +753,7 @@ function importData(file) {
       showModal('기록을 가져올까요?\n현재 화면의 기록을 덮어씁니다.', '가져오기', 'blue', () => {
         if (data.exerciseNotes) exerciseNotes = data.exerciseNotes;
     if (data.blockOrder) blockOrder = data.blockOrder;
+    if (data.histTs) histTs = data.histTs;
       stampSetUpDates(data);
       if (data.weightInputs) {
           weightInputs = data.weightInputs;
@@ -1057,6 +1061,7 @@ async function githubAutoSync(silent) {
     migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data);
     if (data.exerciseNotes) exerciseNotes = data.exerciseNotes;
     if (data.blockOrder) blockOrder = data.blockOrder;
+    if (data.histTs) histTs = data.histTs;
       stampSetUpDates(data);
       if (data.weightInputs) {
       weightInputs = data.weightInputs;
@@ -1080,7 +1085,221 @@ async function githubAutoSync(silent) {
   }
 }
 
+
+// ── GitHub 자동 동기화 (병합 방식) ───────────────────────────
+// 기록(history)은 날짜별 수정 시각이 더 최근인 쪽을, 무게·코멘트·순서는 마지막 수정이 더 최근인 쪽을 사용
+let _sigs = null, _auxSig = '', _localMod = 0, _applyingRemote = false;
+let _syncing = false, _syncTimer = null, _lastSyncAt = 0, _syncErrShown = false;
+try { _localMod = parseInt(localStorage.getItem('gym_local_mod') || '0') || 0; } catch(_) {}
+// 의미 있는 값만 비교(날짜 스탬프·정규화로 인한 가짜 변경 제외)
+function _normW(w) {
+  const out = {};
+  Object.keys(w || {}).sort().forEach(t => {
+    const v = w[t] || {};
+    const su = {};
+    Object.keys(v.setUp || {}).sort().forEach(k => { su[k] = v.setUp[k]; });
+    out[t] = {kg: v.kg, b: !!v.bothSide, u: su};
+  });
+  return out;
+}
+function _auxOf(w, n, o) {
+  return JSON.stringify({w: _normW(w), n: n || {}, o: o || {}});
+}
+function _auxSnapshot() { return _auxOf(weightInputs, exerciseNotes, blockOrder); }
+function _recSig(rec) {
+  if (!rec) return '';
+  const c = Object.keys(rec.checks || {}).filter(k => rec.checks[k]).sort();
+  return JSON.stringify({d: rec.dayKey || '', c, r: !!rec.runDone});
+}
+function trackChanges() {
+  if (_applyingRemote) return;
+  const now = Date.now();
+  let changed = false;
+  if (_sigs === null) {
+    _sigs = {};
+    Object.keys(workoutHistory).forEach(d => { _sigs[d] = _recSig(workoutHistory[d]); });
+    _auxSig = _auxSnapshot();
+    return;
+  }
+  Object.keys(workoutHistory).forEach(d => {
+    const sg = _recSig(workoutHistory[d]);
+    if (_sigs[d] !== sg) { _sigs[d] = sg; histTs[d] = now; changed = true; }
+  });
+  const aux = _auxSnapshot();
+  if (aux !== _auxSig) {
+    _auxSig = aux; _localMod = now; changed = true;
+    try { localStorage.setItem('gym_local_mod', String(now)); } catch(_) {}
+  }
+  if (changed) scheduleSync();
+}
+function scheduleSync() {
+  const cfg = getGithubConfig();
+  if (!cfg || !cfg.owner || !cfg.repo || !cfg.token) return;
+  clearTimeout(_syncTimer);
+  _syncTimer = setTimeout(() => { githubSyncNow(true).catch(()=>{}); }, 20000);
+}
+function _checkedCount(rec) {
+  return rec && rec.checks ? Object.values(rec.checks).filter(Boolean).length : 0;
+}
+// 원격 데이터를 로컬에 병합. 반환: {changed(로컬 변경 여부), needPush(원격에 없는 로컬 변경 존재)}
+function mergeRemote(remote) {
+  migrateOrderV2(remote); migrateOrderV3(remote); migrateOrderV4(remote); migrateOrderV5(remote);
+  stampSetUpDates(remote);
+  if (_sigs === null) trackChanges();
+  let changed = false, takenToday = false;
+  const rh = remote.history || {}, rts = remote.histTs || {};
+  Object.keys(rh).forEach(d => {
+    const l = workoutHistory[d];
+    const rt = rts[d] || 0, lt = histTs[d] || 0;
+    const take = !l || rt > lt || (rt === lt && _checkedCount(rh[d]) > _checkedCount(l));
+    if (take && _recSig(l) !== _recSig(rh[d])) {
+      workoutHistory[d] = rh[d]; histTs[d] = rt; _sigs[d] = _recSig(rh[d]);
+      changed = true;
+      if (d === TODAY) takenToday = true;
+    }
+  });
+  const rMod = remote.localMod || 0;
+  const rCount = Object.keys(remote.weightInputs || {}).length;
+  const lCount = Object.keys(weightInputs).length;
+  if (rMod > _localMod || (rMod === _localMod && rCount > lCount)) {
+    if (_auxOf(remote.weightInputs, remote.exerciseNotes, remote.blockOrder) !== _auxSnapshot()) {
+      if (remote.weightInputs) {
+        weightInputs = remote.weightInputs;
+        Object.entries(weightInputs).forEach(([title, val]) => {
+          if (WEIGHT_RECORDS[title]) WEIGHT_RECORDS[title].kg = val.kg;
+          else WEIGHT_RECORDS[title] = {kg: val.kg, bothSide: val.bothSide, date: TODAY};
+        });
+      }
+      if (remote.exerciseNotes) exerciseNotes = remote.exerciseNotes;
+      if (remote.blockOrder) blockOrder = remote.blockOrder;
+      changed = true;
+    }
+    _localMod = rMod;
+    try { localStorage.setItem('gym_local_mod', String(rMod)); } catch(_) {}
+    _auxSig = _auxSnapshot();
+  }
+  if (takenToday) {
+    const rec = workoutHistory[TODAY];
+    if (rec && rec.dayKey && ROUTINE[rec.dayKey]) {
+      checks[rec.dayKey] = JSON.parse(JSON.stringify(rec.checks || {}));
+      runDone[rec.dayKey] = rec.runDone || false;
+    }
+  }
+  // 원격에 없거나 로컬이 더 최신인 항목이 있으면 푸시 필요
+  let needPush = false;
+  Object.keys(workoutHistory).forEach(d => {
+    if (!rh[d] || _recSig(rh[d]) !== _recSig(workoutHistory[d])) needPush = true;
+  });
+  if (_auxOf(remote.weightInputs, remote.exerciseNotes, remote.blockOrder) !== _auxSnapshot()) needPush = true;
+  return {changed, needPush};
+}
+function _ghHeaders(cfg, json) {
+  const h = {'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json'};
+  if (json) h['Content-Type'] = 'application/json';
+  return h;
+}
+async function _fetchLatestBackup(cfg) {
+  const folderUrl = 'https://api.github.com/repos/' + cfg.owner + '/' + cfg.repo + '/contents/' + cfg.folder;
+  const listRes = await fetch(folderUrl, {headers: _ghHeaders(cfg)});
+  if (listRes.status === 404) return null;
+  if (!listRes.ok) throw new Error('목록 조회 ' + listRes.status);
+  const files = await listRes.json();
+  const backups = (Array.isArray(files) ? files : [])
+    .filter(f => f.name && f.name.startsWith('gym_backup_') && f.name.endsWith('.json'))
+    .sort((a, b) => b.name.localeCompare(a.name));
+  if (!backups.length) return null;
+  // 최근 2개 파일을 오래된 것부터 병합(기기 간 날짜 경계 차이 대비)
+  const out = [];
+  for (const f of backups.slice(0, 2).reverse()) {
+    const fileRes = await fetch(f.url, {headers: _ghHeaders(cfg)});
+    if (!fileRes.ok) throw new Error('파일 조회 ' + fileRes.status);
+    const fd = await fileRes.json();
+    let text;
+    if (fd.content) text = decodeURIComponent(escape(atob(fd.content.replace(/\n/g, ''))));
+    else {
+      const raw = await fetch(f.download_url || fd.download_url);
+      text = await raw.text();
+    }
+    out.push({name: f.name, data: JSON.parse(text)});
+  }
+  return out;
+}
+async function _pushBackup(cfg) {
+  const data = {
+    checks, runDone, weightInputs, exerciseNotes, blockOrder, histTs,
+    localMod: _localMod,
+    activeDay, saveDate: TODAY,
+    history: workoutHistory,
+    orderVer: 5,
+    exportedAt: new Date().toISOString(),
+  };
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2))));
+  const fileName = 'gym_backup_' + TODAY + '.json';
+  const apiUrl = 'https://api.github.com/repos/' + cfg.owner + '/' + cfg.repo + '/contents/' + cfg.folder + '/' + fileName;
+  let sha = null;
+  try {
+    const c = await fetch(apiUrl, {headers: _ghHeaders(cfg)});
+    if (c.ok) sha = (await c.json()).sha;
+  } catch(_) {}
+  const body = {message: 'gym sync ' + new Date().toISOString(), content: b64};
+  if (sha) body.sha = sha;
+  const res = await fetch(apiUrl, {method: 'PUT', headers: _ghHeaders(cfg, true), body: JSON.stringify(body)});
+  if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.message || res.status); }
+  try { localStorage.setItem('gym_last_exported_at', data.exportedAt); } catch(_) {}
+  return fileName;
+}
+// 받아오기 → 병합 → (필요하면) 올리기. force=true면 변경이 없어도 올림(수동 백업)
+async function githubSyncNow(silent, force) {
+  const cfg = getGithubConfig();
+  if (!cfg || !cfg.owner || !cfg.repo || !cfg.token) return false;
+  if (_syncing) return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  _syncing = true;
+  try {
+    if (!silent) showToast('🐙 GitHub 동기화 중...', 15000);
+    const remotes = await _fetchLatestBackup(cfg);
+    let res = {changed: false, needPush: true};
+    if (remotes) {
+      let anyChanged = false;
+      _applyingRemote = true;
+      try {
+        remotes.forEach((r, i) => {
+          const one = mergeRemote(r.data);
+          anyChanged = anyChanged || one.changed;
+          if (i === remotes.length - 1) res = one;   // needPush는 최신 파일 기준
+        });
+      } finally { _applyingRemote = false; }
+      res.changed = anyChanged;
+      if (res.changed) { saveToStorage(); renderDay(); }
+    }
+    let pushed = null;
+    if (res.needPush || force) pushed = await _pushBackup(cfg);
+    _lastSyncAt = Date.now(); _syncErrShown = false;
+    if (res.changed) showToast('☁️ 다른 기기 기록을 반영했어요');
+    else if (!silent) showToast(pushed ? '✓ 동기화 완료 (' + pushed + ')' : '✓ 이미 최신 상태입니다');
+    return true;
+  } catch(e) {
+    if (!silent || !_syncErrShown) { showToast('❌ 동기화 실패: ' + e.message); _syncErrShown = true; }
+    return false;
+  } finally {
+    _syncing = false;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    if (Date.now() - _lastSyncAt > 60000) githubSyncNow(true).catch(()=>{});
+  } else {
+    // 앱을 닫거나 숨길 때, 올릴 변경이 있으면 바로 동기화
+    clearTimeout(_syncTimer);
+    githubSyncNow(true).catch(()=>{});
+  }
+});
+window.addEventListener('online', () => { githubSyncNow(true).catch(()=>{}); });
+
 async function githubBackup() {
+  return githubSyncNow(false, true);
+}
+async function _githubBackupLegacy() {
   const cfg = getGithubConfig();
   if (!cfg || !cfg.owner || !cfg.repo || !cfg.token) {
     openGithubModal();
@@ -1089,7 +1308,7 @@ async function githubBackup() {
   showToast('🐙 GitHub 업로드 중...', 30000);
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, blockOrder,
+      checks, runDone, weightInputs, exerciseNotes, blockOrder, histTs,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
       orderVer: 5,
@@ -1159,6 +1378,7 @@ function loadFromStorage() {
       // 무게 복원 (날짜 무관)
       if (data.exerciseNotes) exerciseNotes = data.exerciseNotes;
     if (data.blockOrder) blockOrder = data.blockOrder;
+    if (data.histTs) histTs = data.histTs;
       stampSetUpDates(data);
       if (data.weightInputs) {
         weightInputs = data.weightInputs;
@@ -3125,7 +3345,8 @@ registerServiceWorker().then(() => {
 });
 
 // GitHub 설정이 있으면 백그라운드에서 최신 기록 자동 동기화
-setTimeout(() => { githubAutoSync(true).catch(()=>{}); }, 500);
+try { if (_sigs === null) trackChanges(); } catch(_) {}
+setTimeout(() => { githubSyncNow(true).catch(()=>{}); }, 500);
 </script>
 </body>
 </html>
