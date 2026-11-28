@@ -1,0 +1,22 @@
+{
+  "checks": {
+    "dayA": {},
+    "dayB": {},
+    "dayC": {}
+  },
+  "runDone": {
+    "dayA": false,
+    "dayB": false,
+    "dayC": false
+  },
+  "weightInputs": {},
+  "exerciseNotes": {},
+  "blockOrder": {},
+  "histTs": {},
+  "localMod": 0,
+  "activeDay": "dayA",
+  "saveDate": "2026-11-28",
+  "history": {},
+  "orderVer": 5,
+  "exportedAt": "2026-11-28T11:18:09.509Z"
+}
