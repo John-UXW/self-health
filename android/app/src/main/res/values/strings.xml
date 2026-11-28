@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">홈짐 루틴</string>
+    <string name="title_activity_main">홈짐 루틴</string>
+    <string name="package_name">com.jaewoo.homegym</string>
+    <string name="custom_url_scheme">com.jaewoo.homegym</string>
+</resources>

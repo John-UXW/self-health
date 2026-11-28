@@ -1,0 +1,1 @@
+{"name":"homegym-app","version":"1.0.0","private":true,"description":"홈짐 머신+아령 루틴","dependencies":{"@capacitor/android":"^8.6.3","@capacitor/cli":"^8.6.3","@capacitor/core":"^8.6.3"}}
