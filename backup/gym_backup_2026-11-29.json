@@ -1,6 +1,9 @@
 {
   "checks": {
-    "dayA": {},
+    "dayA": {
+      "0-0": true,
+      "0-1": true
+    },
     "dayB": {},
     "dayC": {}
   },
@@ -14,6 +17,7 @@
       "kg": 50,
       "bothSide": false,
       "setUp": {
+        "1": 5,
         "2": 5
       },
       "setUpDate": "2026-11-29",
@@ -212,7 +216,7 @@
     "2026-11-22": 0,
     "2026-11-28": 0
   },
-  "localMod": 1795942327137,
+  "localMod": 1795942389576,
   "activeDay": "dayA",
   "saveDate": "2026-11-29",
   "history": {
@@ -5542,5 +5546,5 @@
     }
   },
   "orderVer": 5,
-  "exportedAt": "2026-11-29T08:52:34.834Z"
+  "exportedAt": "2026-11-29T08:54:30.756Z"
 }
