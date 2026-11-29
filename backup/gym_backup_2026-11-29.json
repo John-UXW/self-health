@@ -2,7 +2,26 @@
   "checks": {
     "dayA": {
       "0-0": true,
-      "0-1": true
+      "0-1": true,
+      "0-2": true,
+      "1-0": true,
+      "1-1": true,
+      "1-2": true,
+      "2-0": true,
+      "2-1": true,
+      "2-2": true,
+      "2-3": true,
+      "3-0": true,
+      "3-1": true,
+      "3-2": true,
+      "3-3": true,
+      "4-0": true,
+      "9-0": true,
+      "10-0": true,
+      "4-1": true,
+      "5-0": true,
+      "4-2": true,
+      "5-1": true
     },
     "dayB": {},
     "dayC": {}
@@ -41,7 +60,7 @@
       "bothSide": false
     },
     "케이블 바이셉스 컬": {
-      "kg": 35,
+      "kg": 40,
       "bothSide": false
     },
     "케이블 트라이셉스 푸시다운": {
@@ -216,7 +235,7 @@
     "2026-11-22": 0,
     "2026-11-28": 0
   },
-  "localMod": 1795942389576,
+  "localMod": 1795944894835,
   "activeDay": "dayA",
   "saveDate": "2026-11-29",
   "history": {
@@ -5546,5 +5565,5 @@
     }
   },
   "orderVer": 5,
-  "exportedAt": "2026-11-29T08:54:30.756Z"
+  "exportedAt": "2026-11-29T09:35:16.499Z"
 }
