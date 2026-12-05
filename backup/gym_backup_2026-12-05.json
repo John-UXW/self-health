@@ -2,7 +2,8 @@
   "checks": {
     "dayA": {},
     "dayB": {
-      "0-0": true
+      "0-0": true,
+      "0-1": true
     },
     "dayC": {}
   },
@@ -5719,5 +5720,5 @@
     }
   },
   "orderVer": 5,
-  "exportedAt": "2026-12-05T00:56:41.352Z"
+  "exportedAt": "2026-12-05T00:57:12.903Z"
 }
