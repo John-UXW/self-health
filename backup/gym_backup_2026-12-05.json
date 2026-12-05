@@ -3,7 +3,34 @@
     "dayA": {},
     "dayB": {
       "0-0": true,
-      "0-1": true
+      "0-1": true,
+      "0-2": true,
+      "1-0": true,
+      "1-1": true,
+      "1-2": true,
+      "3-0": true,
+      "3-1": true,
+      "3-2": true,
+      "3-3": true,
+      "4-0": true,
+      "4-1": true,
+      "4-2": true,
+      "5-0": true,
+      "5-1": true,
+      "5-2": true,
+      "6-0": true,
+      "6-1": true,
+      "6-2": true,
+      "9-0": true,
+      "10-0": true,
+      "9-1": true,
+      "10-1": true,
+      "7-0": true,
+      "9-2": true,
+      "10-2": true,
+      "7-1": true,
+      "7-2": true,
+      "7-3": true
     },
     "dayC": {}
   },
@@ -98,7 +125,7 @@
       "bothSide": false
     },
     "아령 — 사이드 레터럴 레이즈": {
-      "kg": 10,
+      "kg": 12,
       "bothSide": true
     },
     "아령 — 리버스 플라이 (후면 삼각근)": {
@@ -218,7 +245,7 @@
     "2026-11-28": 0,
     "2026-11-29": 1795946534209
   },
-  "localMod": 1796432179713,
+  "localMod": 1796434151661,
   "activeDay": "dayB",
   "saveDate": "2026-12-05",
   "history": {
@@ -5720,5 +5747,5 @@
     }
   },
   "orderVer": 5,
-  "exportedAt": "2026-12-05T00:57:12.903Z"
+  "exportedAt": "2026-12-05T01:29:32.880Z"
 }
