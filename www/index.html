@@ -651,6 +651,81 @@ function migrateOrderV5(data) {
   return data;
 }
 
+// 케이블 바이셉스 컬을 트라이셉스 푸시다운 바로 다음으로 이동(A·B·C) — 체크 인덱스·사용자 순서 보정 (1회)
+const ORDER_V6_MAP = {dayA: {5:6, 6:5}, dayB: {4:6, 5:4, 6:5}, dayC: {5:6, 6:5}};
+const ORDER_V6_PAIR = {dayA: [4, 5], dayB: [5, 6], dayC: [5, 6]}; // [푸시다운, 바이셉스] 새 인덱스
+function migrateOrderV6(data) {
+  if (!data || data.orderVer >= 6) return data;
+  const remap = (c, mp) => {
+    if (!c) return c;
+    const out = {};
+    Object.keys(c).forEach(k => {
+      const m = k.match(/^(\d+)-(\d+)$/);
+      if (m && mp[m[1]] != null) out[mp[m[1]] + '-' + m[2]] = c[k];
+      else out[k] = c[k];
+    });
+    return out;
+  };
+  if (data.history) Object.values(data.history).forEach(rec => {
+    if (rec && ORDER_V6_MAP[rec.dayKey]) rec.checks = remap(rec.checks, ORDER_V6_MAP[rec.dayKey]);
+  });
+  if (data.checks) Object.keys(ORDER_V6_MAP).forEach(k => { if (data.checks[k]) data.checks[k] = remap(data.checks[k], ORDER_V6_MAP[k]); });
+  // 사용자가 순서를 직접 편집해 둔 경우: 인덱스 보정 후 바이셉스를 푸시다운 바로 뒤로 이동
+  if (data.blockOrder) Object.keys(ORDER_V6_MAP).forEach(k => {
+    const arr = data.blockOrder[k];
+    if (!Array.isArray(arr)) return;
+    const mp = ORDER_V6_MAP[k], [pd, bc] = ORDER_V6_PAIR[k];
+    const out = arr.map(i => mp[i] != null ? mp[i] : i).filter(i => i !== bc);
+    const at = out.indexOf(pd);
+    if (at >= 0) out.splice(at + 1, 0, bc); else out.push(bc);
+    data.blockOrder[k] = out;
+  });
+  data.orderVer = 6;
+  return data;
+}
+
+// 벤치 크런치 + 벤치 레그레이즈 → '벤치 크런치/레그레이즈' 한 항목으로 합침 — 체크·순서·메모 보정 (1회)
+const ORDER_V7_CRUNCH = {dayA: 9, dayB: 9, dayC: 7}; // 크런치 인덱스 (레그레이즈는 +1 이었음)
+function migrateOrderV7(data) {
+  if (!data || data.orderVer >= 7) return data;
+  const remap = (c, cr) => {
+    if (!c) return c;
+    const lg = cr + 1, out = {};
+    Object.keys(c).forEach(k => {
+      const m = k.match(/^(\d+)-(\d+)$/);
+      if (!m) { out[k] = c[k]; return; }
+      const bi = +m[1];
+      if (bi < lg) { if (c[k] || out[k] === undefined) out[k] = c[k]; }
+      else if (bi === lg) { const nk = cr + '-' + m[2]; out[nk] = !!(out[nk] || c[nk] || c[k]); }
+      else out[(bi - 1) + '-' + m[2]] = c[k];
+    });
+    return out;
+  };
+  if (data.history) Object.values(data.history).forEach(rec => {
+    if (rec && ORDER_V7_CRUNCH[rec.dayKey] != null) rec.checks = remap(rec.checks, ORDER_V7_CRUNCH[rec.dayKey]);
+  });
+  if (data.checks) Object.keys(ORDER_V7_CRUNCH).forEach(k => { if (data.checks[k]) data.checks[k] = remap(data.checks[k], ORDER_V7_CRUNCH[k]); });
+  if (data.blockOrder) Object.keys(ORDER_V7_CRUNCH).forEach(k => {
+    const arr = data.blockOrder[k];
+    if (!Array.isArray(arr)) return;
+    const lg = ORDER_V7_CRUNCH[k] + 1;
+    data.blockOrder[k] = arr.filter(i => i !== lg).map(i => i > lg ? i - 1 : i);
+  });
+  const NEW = '벤치 크런치/레그레이즈', OLD = ['벤치 크런치', '벤치 레그레이즈'];
+  if (data.exerciseNotes) {
+    const parts = OLD.map(t => data.exerciseNotes[t]).filter(Boolean);
+    if (parts.length && !data.exerciseNotes[NEW]) data.exerciseNotes[NEW] = parts.join('\n');
+    OLD.forEach(t => delete data.exerciseNotes[t]);
+  }
+  if (data.weightInputs) {
+    const w = OLD.map(t => data.weightInputs[t]).find(Boolean);
+    if (w && !data.weightInputs[NEW]) data.weightInputs[NEW] = w;
+  }
+  if (Array.isArray(data.noteLog)) data.noteLog.forEach(n => { if (n && OLD.indexOf(n.t) >= 0) n.t = NEW; });
+  data.orderVer = 7;
+  return data;
+}
+
 // ── localStorage 저장/불러오기 ───────────────────────────
 function syncTodayHistoryWeights() {
   try {
@@ -667,7 +742,7 @@ function saveToStorage() {
       checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
-      orderVer: 5,
+      orderVer: 7,
     };
     // 1. 파일 내 gym-data 태그 업데이트 (메모리)
     const tag = document.getElementById('gym-data');
@@ -684,7 +759,7 @@ function saveToFile() {
       checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
-      orderVer: 5,
+      orderVer: 7,
     };
     // gym-data 태그에 최신 데이터 삽입
     const html = document.documentElement.outerHTML
@@ -748,7 +823,7 @@ function exportData() {
       checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
-      orderVer: 5,
+      orderVer: 7,
       exportedAt: new Date().toISOString(),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
@@ -767,7 +842,7 @@ function importData(file) {
   reader.onload = function(evt) {
     try {
       const data = JSON.parse(evt.target.result);
-      migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data);
+      migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data); migrateOrderV6(data); migrateOrderV7(data);
       showModal('기록을 가져올까요?\n현재 화면의 기록을 덮어씁니다.', '가져오기', 'blue', () => {
         if (data.exerciseNotes) exerciseNotes = data.exerciseNotes;
     if (Array.isArray(data.noteLog)) noteLog = data.noteLog;
@@ -1077,7 +1152,7 @@ async function githubAutoSync(silent) {
     }
 
     // 데이터 반영
-    migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data);
+    migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data); migrateOrderV6(data); migrateOrderV7(data);
     if (data.exerciseNotes) exerciseNotes = data.exerciseNotes;
     if (Array.isArray(data.noteLog)) noteLog = data.noteLog;
     if (data.blockOrder) blockOrder = data.blockOrder;
@@ -1165,7 +1240,7 @@ function _checkedCount(rec) {
 }
 // 원격 데이터를 로컬에 병합. 반환: {changed(로컬 변경 여부), needPush(원격에 없는 로컬 변경 존재)}
 function mergeRemote(remote) {
-  migrateOrderV2(remote); migrateOrderV3(remote); migrateOrderV4(remote); migrateOrderV5(remote);
+  migrateOrderV2(remote); migrateOrderV3(remote); migrateOrderV4(remote); migrateOrderV5(remote); migrateOrderV6(remote); migrateOrderV7(remote);
   stampSetUpDates(remote);
   if (_sigs === null) trackChanges();
   let changed = false, takenToday = false;
@@ -1253,7 +1328,7 @@ async function _pushBackup(cfg) {
     localMod: _localMod,
     activeDay, saveDate: TODAY,
     history: workoutHistory,
-    orderVer: 5,
+    orderVer: 7,
     exportedAt: new Date().toISOString(),
   };
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2))));
@@ -1334,7 +1409,7 @@ async function _githubBackupLegacy() {
       checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
-      orderVer: 5,
+      orderVer: 7,
       exportedAt: new Date().toISOString(),
     };
     const json     = JSON.stringify(data, null, 2);
@@ -1397,7 +1472,7 @@ function loadFromStorage() {
     }
 
     if (data) {
-      migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data);
+      migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data); migrateOrderV6(data); migrateOrderV7(data);
       // 무게 복원 (날짜 무관)
       if (data.exerciseNotes) exerciseNotes = data.exerciseNotes;
     if (Array.isArray(data.noteLog)) noteLog = data.noteLog;
@@ -1536,7 +1611,7 @@ const ROUTINE = {
   dayA: {
     label:'A형', subtitle:'상체 무분할 A → 천국의 계단',
     accent:'#f97316', icon:'💪', tag:'상체 무분할 A', totalTime:'약 90분',
-    orderNote:'가슴 워밍업 → 후면 삼각근 → 체스트 프레스 → 케이블 묶음(등 폭·이두·승모근) → 어깨 복합 → 상부 흉근 고립 → 복근 → 천국의 계단 35분.',
+    orderNote:'가슴 워밍업 → 후면 삼각근 → 체스트 프레스 → 케이블 묶음(등 폭·삼두·이두·승모근) → 어깨 복합 → 상부 흉근 고립 → 복근 → 천국의 계단 35분.',
     blocks:[
       {id:'A',title:'펙덱 플라이',tag:'① 가슴 활성화 — 고립 워밍업',muscle:'대흉근',equip:'머신',
         sets:[{set:'1',reps:'15회',rpe:6,note:'넓게 열어 스트레치'},{set:'2',reps:'12회',rpe:7,note:'수축 끝 1초'},{set:'3',reps:'10회',rpe:7,note:'천천히 이완 3초'}],
@@ -1553,24 +1628,21 @@ const ROUTINE = {
       {id:'E',title:'케이블 트라이셉스 푸시다운',tag:'⑤ 주동 — 삼두근 전체',muscle:'삼두근',equip:'케이블',
         sets:[{set:'1',reps:'12회',rpe:7,note:'팔꿈치 고정 워밍업'},{set:'2',reps:'10회',rpe:8,note:'완전 신전 1초'},{set:'3',reps:'8회',rpe:9,note:'로프 끝에서 벌리기'}],
         tip:'팔 부피의 2/3 삼두. 팔꿈치 몸통에 고정.',rest:'40초'},
-      {id:'F',title:'케이블 페이스풀',tag:'⑥ 자세 교정 — 승모근 중/하부·후면삼각근',muscle:'승모근',equip:'케이블',
-        sets:[{set:'1',reps:'15회',rpe:7,note:'로프 잡고 얼굴 쪽으로 당기기'},{set:'2',reps:'12회',rpe:8,note:'팔꿈치 높게, 날개뼈 모으기'},{set:'3',reps:'10회',rpe:8,note:'수축 끝 1초 정지'}],
-        tip:'거북목·라운드숄더 교정에 효과적. 팔꿈치를 어깨보다 높게 유지.',rest:'—'},
-      {id:'G',title:'케이블 바이셉스 컬',tag:'⑦ 주동 — 이두근 기본 그립',muscle:'이두근',equip:'케이블',
+      {id:'F',title:'케이블 바이셉스 컬',tag:'⑥ 주동 — 이두근 기본 그립',muscle:'이두근',equip:'케이블',
         sets:[{set:'1',reps:'12회',rpe:7,note:'낮은 풀리, 워밍업'},{set:'2',reps:'10회',rpe:8,note:'최상단 1초'},{set:'3',reps:'8회',rpe:9,note:'내릴 때 3초 이완'}],
         tip:'고반복→고중량. 이두 기본 그립.',rest:'30초'},
+      {id:'G',title:'케이블 페이스풀',tag:'⑦ 자세 교정 — 승모근 중/하부·후면삼각근',muscle:'승모근',equip:'케이블',
+        sets:[{set:'1',reps:'15회',rpe:7,note:'로프 잡고 얼굴 쪽으로 당기기'},{set:'2',reps:'12회',rpe:8,note:'팔꿈치 높게, 날개뼈 모으기'},{set:'3',reps:'10회',rpe:8,note:'수축 끝 1초 정지'}],
+        tip:'거북목·라운드숄더 교정에 효과적. 팔꿈치를 어깨보다 높게 유지.',rest:'30초'},
       {id:'H',title:'숄더 프레스 머신',tag:'⑧ 주동 복합 — 전면·중간 삼각근',muscle:'삼각근',equip:'머신',cutTag:'여기까지 8개',
         sets:[{set:'1',reps:'12회',rpe:7,note:'팔꿈치 90도에서 밀기'},{set:'2',reps:'10회',rpe:8,note:'완전 신전 1초'},{set:'3',reps:'8회',rpe:8,note:'으쓱 금지'},{set:'4',reps:'8회',rpe:9,note:'어깨 고중량 마무리'}],
         tip:'등 운동 후라 어깨 피로 주의. 세트마다 반복 줄이며 중량 올리기.',rest:'90초'},
       {id:'I',title:'아령 — 인클라인 덤벨 프레스',tag:'⑨ 상부 흉근 — 각도 변화',muscle:'대흉근',equip:'아령',cutTag:'여기까지 9개 (풀)',
         sets:[{set:'1',reps:'12회',rpe:7,note:'45도, 상부 가슴 자극'},{set:'2',reps:'10회',rpe:8,note:'팔꿈치 바깥 45도'},{set:'3',reps:'8회',rpe:9,note:'정점에서 모아주기'}],
         tip:'상부 흉근 특화. 팔꿈치 바깥 45도 유지.',rest:'60초'},
-      {id:'J',title:'벤치 크런치',tag:'⑩ 복근 — 상복부',muscle:'복직근',equip:'벤치',
-        sets:[{set:'1',reps:'20회',rpe:7,note:'벤치에 누워 상체 말아 올리기'},{set:'2',reps:'20회',rpe:8,note:'수축 끝 1초'},{set:'3',reps:'20회',rpe:8,note:'내릴 때 천천히'}],
-        tip:'목에 힘 빼고 복부로 말아 올리기. 반동 사용 금지.',rest:'—'},
-      {id:'K',title:'벤치 레그레이즈',tag:'⑪ 복근 — 하복부',muscle:'하복부',equip:'벤치',
-        sets:[{set:'1',reps:'30회',rpe:7,note:'허리 벤치에 붙이기'},{set:'2',reps:'30회',rpe:8,note:'다리 내릴 때 바닥 닿기 직전 멈춤'},{set:'3',reps:'30회',rpe:8,note:'반동 없이 천천히'}],
-        tip:'허리가 뜨지 않게 복부에 힘 유지.',rest:'—'},
+      {id:'J',title:'벤치 크런치/레그레이즈',tag:'⑩ 복근 — 상복부·하복부 (연속)',muscle:'복직근',equip:'벤치',
+        sets:[{set:'1',reps:'20+30회',rpe:7,note:'크런치 20회 → 쉬지 않고 레그레이즈 30회'},{set:'2',reps:'20+30회',rpe:8,note:'크런치 수축 끝 1초 · 레그레이즈 바닥 직전 멈춤'},{set:'3',reps:'20+30회',rpe:8,note:'둘 다 반동 없이 천천히'}],
+        tip:'크런치 20회 후 바로 레그레이즈 30회. 목에 힘 빼고, 허리가 벤치에서 뜨지 않게 복부에 힘 유지.',rest:'—'},
       {id:'🪜',title:'천국의 계단 (스텝밀)',tag:'마무리 유산소 — 35분',muscle:'유산소',equip:'스텝밀',isRunning:true,
         phases:[{phase:'0~5분',pace:'3',unit:' 레벨',rpe:5,label:'웜업'},{phase:'5~15분',pace:'6',unit:' 레벨',rpe:7,label:'본운동 1세트'},{phase:'15~20분',pace:'4',unit:' 레벨',rpe:6,label:'쿨다운 1세트'},{phase:'20~30분',pace:'6',unit:' 레벨',rpe:7,label:'본운동 2세트'},{phase:'30~35분',pace:'4',unit:' 레벨',rpe:6,label:'쿨다운 2세트'}],
         kcal:'약 300~350 kcal',tip:'상체 운동 후 마무리 유산소 겸 하체 자극. 무릎 부담 시 레벨 낮추기.',rest:'—'},
@@ -1581,7 +1653,7 @@ const ROUTINE = {
   dayB: {
     label:'B형', subtitle:'상체 무분할 B → 천국의 계단',
     accent:'#a78bfa', icon:'🔥', tag:'상체 무분할 B', totalTime:'약 90분',
-    orderNote:'가슴 워밍업 → 후면 삼각근 → 케이블 묶음(가슴 하부·등 폭·삼두·승모근) → 등 두께 → 측면 삼각근 → 복근 → 천국의 계단 35분.',
+    orderNote:'가슴 워밍업 → 후면 삼각근 → 케이블 묶음(등 폭·가슴 하부·승모근·삼두·이두) → 등 두께 → 측면 삼각근 → 복근 → 천국의 계단 35분.',
     blocks:[
       {id:'A',title:'펙덱 플라이',tag:'① 가슴 활성화 — 고립 워밍업',muscle:'대흉근',equip:'머신',
         sets:[{set:'1',reps:'15회',rpe:6,note:'넓게 열어 스트레치'},{set:'2',reps:'12회',rpe:7,note:'수축 끝 1초'},{set:'3',reps:'10회',rpe:7,note:'천천히 이완 3초'}],
@@ -1595,27 +1667,24 @@ const ROUTINE = {
       {id:'D',title:'케이블 크로스오버',tag:'④ 고립 — 대흉근 하부·중앙 (케이블②)',muscle:'대흉근',equip:'케이블',
         sets:[{set:'1',reps:'12회',rpe:7,note:'풀리 높게 → 아래로 모으기'},{set:'2',reps:'10회',rpe:8,note:'교차 시 수축 1초'},{set:'3',reps:'8회',rpe:8,note:'가슴 중앙 집중'},{set:'4',reps:'8회',rpe:9,note:'드롭셋 가능'}],
         tip:'교차 후 1~2초 쥐어짜기. 세트마다 반복 줄이며 중량 올리기.',rest:'90초'},
-      {id:'E',title:'케이블 바이셉스 컬',tag:'⑤ 주동 — 이두근 기본 그립',muscle:'이두근',equip:'케이블',
-        sets:[{set:'1',reps:'12회',rpe:7,note:'낮은 풀리, 워밍업'},{set:'2',reps:'10회',rpe:8,note:'최상단 1초'},{set:'3',reps:'8회',rpe:9,note:'내릴 때 3초 이완'}],
-        tip:'고반복→고중량. 이두 기본 그립.',rest:'30초'},
-      {id:'F',title:'케이블 페이스풀',tag:'⑥ 자세 교정 — 승모근 중/하부·후면삼각근',muscle:'승모근',equip:'케이블',
+      {id:'E',title:'케이블 페이스풀',tag:'⑤ 자세 교정 — 승모근 중/하부·후면삼각근',muscle:'승모근',equip:'케이블',
         sets:[{set:'1',reps:'15회',rpe:7,note:'로프 잡고 얼굴 쪽으로 당기기'},{set:'2',reps:'12회',rpe:8,note:'팔꿈치 높게, 날개뼈 모으기'},{set:'3',reps:'10회',rpe:8,note:'수축 끝 1초 정지'}],
-        tip:'거북목·라운드숄더 교정에 효과적. 팔꿈치를 어깨보다 높게 유지.',rest:'—'},
-      {id:'G',title:'케이블 트라이셉스 푸시다운',tag:'⑦ 주동 — 삼두근 전체',muscle:'삼두근',equip:'케이블',
+        tip:'거북목·라운드숄더 교정에 효과적. 팔꿈치를 어깨보다 높게 유지.',rest:'30초'},
+      {id:'F',title:'케이블 트라이셉스 푸시다운',tag:'⑥ 주동 — 삼두근 전체',muscle:'삼두근',equip:'케이블',
         sets:[{set:'1',reps:'12회',rpe:7,note:'팔꿈치 고정 워밍업'},{set:'2',reps:'10회',rpe:8,note:'완전 신전 1초'},{set:'3',reps:'8회',rpe:9,note:'로프 끝에서 벌리기'}],
         tip:'팔 부피의 2/3 삼두. 팔꿈치 몸통에 고정.',rest:'40초'},
+      {id:'G',title:'케이블 바이셉스 컬',tag:'⑦ 주동 — 이두근 기본 그립',muscle:'이두근',equip:'케이블',
+        sets:[{set:'1',reps:'12회',rpe:7,note:'낮은 풀리, 워밍업'},{set:'2',reps:'10회',rpe:8,note:'최상단 1초'},{set:'3',reps:'8회',rpe:9,note:'내릴 때 3초 이완'}],
+        tip:'고반복→고중량. 이두 기본 그립.',rest:'30초'},
       {id:'H',title:'아령 — 원암 벤트오버 로우',tag:'⑧ 보조 복합 — 등 두께',muscle:'등 중앙',equip:'아령',cutTag:'여기까지 8개',
         sets:[{set:'1',reps:'12회',rpe:7,note:'한쪽 손·무릎 벤치 지지'},{set:'2',reps:'10회',rpe:8,note:'팔꿈치 옆구리로'},{set:'3',reps:'8회',rpe:8,note:'수축 끝 1초'},{set:'4',reps:'8회',rpe:9,note:'등 두께 고중량'}],
         tip:'원암 점진 중량. 좌우 번갈아 수행.',rest:'90초'},
       {id:'I',title:'아령 — 사이드 레터럴 레이즈',tag:'⑨ 고립 — 측면 삼각근',muscle:'측면 삼각근',equip:'아령',cutTag:'여기까지 9개 (풀)',
         sets:[{set:'1',reps:'12회',rpe:7,note:'새끼손가락 살짝 올려'},{set:'2',reps:'10회',rpe:8,note:'어깨 높이 1초 정지'},{set:'3',reps:'8회',rpe:9,note:'천천히 내리며 버티기'}],
         tip:'어깨 고립은 고반복이 효과적. 승모근 개입 금지.',rest:'60초'},
-      {id:'J',title:'벤치 크런치',tag:'⑩ 복근 — 상복부',muscle:'복직근',equip:'벤치',
-        sets:[{set:'1',reps:'20회',rpe:7,note:'벤치에 누워 상체 말아 올리기'},{set:'2',reps:'20회',rpe:8,note:'수축 끝 1초'},{set:'3',reps:'20회',rpe:8,note:'내릴 때 천천히'}],
-        tip:'목에 힘 빼고 복부로 말아 올리기. 반동 사용 금지.',rest:'—'},
-      {id:'K',title:'벤치 레그레이즈',tag:'⑪ 복근 — 하복부',muscle:'하복부',equip:'벤치',
-        sets:[{set:'1',reps:'30회',rpe:7,note:'허리 벤치에 붙이기'},{set:'2',reps:'30회',rpe:8,note:'다리 내릴 때 바닥 닿기 직전 멈춤'},{set:'3',reps:'30회',rpe:8,note:'반동 없이 천천히'}],
-        tip:'허리가 뜨지 않게 복부에 힘 유지.',rest:'—'},
+      {id:'J',title:'벤치 크런치/레그레이즈',tag:'⑩ 복근 — 상복부·하복부 (연속)',muscle:'복직근',equip:'벤치',
+        sets:[{set:'1',reps:'20+30회',rpe:7,note:'크런치 20회 → 쉬지 않고 레그레이즈 30회'},{set:'2',reps:'20+30회',rpe:8,note:'크런치 수축 끝 1초 · 레그레이즈 바닥 직전 멈춤'},{set:'3',reps:'20+30회',rpe:8,note:'둘 다 반동 없이 천천히'}],
+        tip:'크런치 20회 후 바로 레그레이즈 30회. 목에 힘 빼고, 허리가 벤치에서 뜨지 않게 복부에 힘 유지.',rest:'—'},
       {id:'🪜',title:'천국의 계단 (스텝밀)',tag:'마무리 유산소 — 35분',muscle:'유산소',equip:'스텝밀',isRunning:true,
         phases:[{phase:'0~5분',pace:'3',unit:' 레벨',rpe:5,label:'웜업'},{phase:'5~15분',pace:'6',unit:' 레벨',rpe:7,label:'본운동 1세트'},{phase:'15~20분',pace:'4',unit:' 레벨',rpe:6,label:'쿨다운 1세트'},{phase:'20~30분',pace:'6',unit:' 레벨',rpe:7,label:'본운동 2세트'},{phase:'30~35분',pace:'4',unit:' 레벨',rpe:6,label:'쿨다운 2세트'}],
         kcal:'약 300~350 kcal',tip:'상체 운동 후 마무리 유산소 겸 하체 자극. 무릎 부담 시 레벨 낮추기.',rest:'—'},
@@ -1625,7 +1694,7 @@ const ROUTINE = {
   dayC: {
     label:'C형', subtitle:'보강 — A·B 전용 운동 보충 → 천국의 계단',
     accent:'#f472b6', icon:'🧩', tag:'보강형 (격주 가능)', totalTime:'약 60분',
-    orderNote:'머신(가슴·어깨 프레스) → 아령(상부 흉근·등 두께·측면 삼각근) → 케이블(이두·삼두) → 복근 → 천국의 계단. A·B에서 한쪽에만 있던 운동을 보충하는 날로, 빠지거나 격주로 해도 유지에 지장 없음.',
+    orderNote:'머신(가슴·어깨 프레스) → 아령(상부 흉근·등 두께·측면 삼각근) → 케이블(삼두·이두) → 복근 → 천국의 계단. A·B에서 한쪽에만 있던 운동을 보충하는 날로, 빠지거나 격주로 해도 유지에 지장 없음.',
     blocks:[
       {id:'A',title:'체스트 프레스 머신',tag:'① 주동 복합 — 가슴 최대 동원',muscle:'대흉근',equip:'머신',
         sets:[{set:'1',reps:'8회',rpe:7,note:'고중량 집중'},{set:'2',reps:'8회',rpe:8,note:'가슴 최대 자극'}],
@@ -1642,18 +1711,15 @@ const ROUTINE = {
       {id:'E',title:'아령 — 사이드 레터럴 레이즈',tag:'⑤ 고립 — 측면 삼각근',muscle:'측면 삼각근',equip:'아령',cutTag:'여기까지 5개',
         sets:[{set:'1',reps:'10회',rpe:7,note:'어깨 높이 1초 정지'},{set:'2',reps:'8회',rpe:8,note:'천천히 내리며 버티기'}],
         tip:'어깨 고립은 고반복이 효과적. 승모근 개입 금지.',rest:'60초'},
-      {id:'F',title:'케이블 바이셉스 컬',tag:'⑥ 주동 — 이두근 기본 그립',muscle:'이두근',equip:'케이블',cutTag:'여기까지 6~7개 (풀)',
-        sets:[{set:'1',reps:'10회',rpe:7,note:'최상단 1초'},{set:'2',reps:'8회',rpe:8,note:'내릴 때 3초 이완'}],
-        tip:'고반복→고중량. 이두 기본 그립.',rest:'30초'},
-      {id:'G',title:'케이블 트라이셉스 푸시다운',tag:'⑦ 주동 — 삼두근 전체',muscle:'삼두근',equip:'케이블',
+      {id:'F',title:'케이블 트라이셉스 푸시다운',tag:'⑥ 주동 — 삼두근 전체',muscle:'삼두근',equip:'케이블',cutTag:'여기까지 6~7개 (풀)',
         sets:[{set:'1',reps:'10회',rpe:7,note:'완전 신전 1초'},{set:'2',reps:'8회',rpe:8,note:'로프 끝에서 벌리기'}],
         tip:'팔 부피의 2/3 삼두. 팔꿈치 몸통에 고정.',rest:'40초'},
-      {id:'H',title:'벤치 크런치',tag:'⑧ 복근 — 상복부',muscle:'복직근',equip:'벤치',
-        sets:[{set:'1',reps:'20회',rpe:7,note:'벤치에 누워 상체 말아 올리기'},{set:'2',reps:'20회',rpe:8,note:'수축 끝 1초'},{set:'3',reps:'20회',rpe:8,note:'내릴 때 천천히'}],
-        tip:'목에 힘 빼고 복부로 말아 올리기. 반동 사용 금지.',rest:'—'},
-      {id:'I',title:'벤치 레그레이즈',tag:'⑨ 복근 — 하복부',muscle:'하복부',equip:'벤치',
-        sets:[{set:'1',reps:'30회',rpe:7,note:'허리 벤치에 붙이기'},{set:'2',reps:'30회',rpe:8,note:'다리 내릴 때 바닥 닿기 직전 멈춤'},{set:'3',reps:'30회',rpe:8,note:'반동 없이 천천히'}],
-        tip:'허리가 뜨지 않게 복부에 힘 유지.',rest:'—'},
+      {id:'G',title:'케이블 바이셉스 컬',tag:'⑦ 주동 — 이두근 기본 그립',muscle:'이두근',equip:'케이블',
+        sets:[{set:'1',reps:'10회',rpe:7,note:'최상단 1초'},{set:'2',reps:'8회',rpe:8,note:'내릴 때 3초 이완'}],
+        tip:'고반복→고중량. 이두 기본 그립.',rest:'30초'},
+      {id:'H',title:'벤치 크런치/레그레이즈',tag:'⑧ 복근 — 상복부·하복부 (연속)',muscle:'복직근',equip:'벤치',
+        sets:[{set:'1',reps:'20+30회',rpe:7,note:'크런치 20회 → 쉬지 않고 레그레이즈 30회'},{set:'2',reps:'20+30회',rpe:8,note:'크런치 수축 끝 1초 · 레그레이즈 바닥 직전 멈춤'},{set:'3',reps:'20+30회',rpe:8,note:'둘 다 반동 없이 천천히'}],
+        tip:'크런치 20회 후 바로 레그레이즈 30회. 목에 힘 빼고, 허리가 벤치에서 뜨지 않게 복부에 힘 유지.',rest:'—'},
       {id:'🪜',title:'천국의 계단 (스텝밀)',tag:'마무리 유산소 — 35분',muscle:'유산소',equip:'스텝밀',isRunning:true,
         phases:[{phase:'0~5분',pace:'3',unit:' 레벨',rpe:5,label:'웜업'},{phase:'5~15분',pace:'6',unit:' 레벨',rpe:7,label:'본운동 1세트'},{phase:'15~20분',pace:'4',unit:' 레벨',rpe:6,label:'쿨다운 1세트'},{phase:'20~30분',pace:'6',unit:' 레벨',rpe:7,label:'본운동 2세트'},{phase:'30~35분',pace:'4',unit:' 레벨',rpe:6,label:'쿨다운 2세트'}],
         kcal:'약 300~350 kcal',tip:'상체 운동 후 마무리 유산소 겸 하체 자극. 무릎 부담 시 레벨 낮추기.',rest:'—'},
