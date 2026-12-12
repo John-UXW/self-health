@@ -526,7 +526,8 @@ html[data-theme="light"] img{filter:invert(1) hue-rotate(180deg)}
 
 <script>
 // ── 1. 상태 변수 (최우선 선언) ────────────────────────────
-const TODAY = new Date().toISOString().slice(0,10);
+// 기기 현지 날짜(한국 시간) 기준. toISOString()은 UTC라 오전 9시 전에는 전날로 나왔음
+const TODAY = (d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'))(new Date());
 // 커스텀 confirm 콜백
 let _modalCallback = null;
 function showModal(msg, okLabel, okClass, callback) {
@@ -1089,6 +1090,9 @@ function openGithubModal() {
     document.getElementById('gh-token').value  = cfg.token  || '';
     document.getElementById('gh-folder').value = cfg.folder || 'backup';
   } else {
+    // 저장소가 비워져 설정이 사라진 경우: 토큰만 다시 넣으면 되도록 기본값 채움
+    document.getElementById('gh-owner').value  = 'John-UXW';
+    document.getElementById('gh-repo').value   = 'homegym-data';
     document.getElementById('gh-folder').value = 'backup';
   }
   document.getElementById('gh-modal').classList.remove('hidden');
@@ -3460,6 +3464,14 @@ dlog('프로토콜: ' + location.protocol);
 initPinLock();
 loadFromStorage();
 renderDay();
+
+// 브라우저가 저장 공간(운동 기록·GitHub 설정)을 임의로 비우지 않도록 보존 요청
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persisted()
+    .then(p => p || navigator.storage.persist())
+    .then(ok => dlog('저장 공간 보존: ' + ok))
+    .catch(e => dlog('저장 공간 보존 요청 실패: ' + e.message, true));
+}
 
 // SW 컨트롤러가 바뀌면(=새 버전이 활성화되면) 자동 새로고침 (1회만)
 let _swReloaded = false;
