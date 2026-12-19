@@ -210,8 +210,11 @@ html[data-theme="light"] img{filter:invert(1) hue-rotate(180deg)}
 .timer-btn-row{display:flex;gap:8px}
 .timer-skip-btn{flex:1;padding:12px;border-radius:10px;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);color:#a5b4fc;font-size:13px;font-weight:800;cursor:pointer}
 .timer-min-btn{flex:1;padding:12px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;font-size:13px;font-weight:800;cursor:pointer}
-.timer-mini-pill{position:fixed;right:12px;bottom:calc(12px + var(--sab));z-index:8000;display:flex;align-items:center;gap:10px;background:#0f172a;border:1px solid rgba(255,255,255,0.12);border-radius:999px;padding:8px 10px 8px 8px;box-shadow:0 6px 20px rgba(0,0,0,0.4);cursor:pointer}
+.timer-stack{position:fixed;right:12px;bottom:calc(12px + var(--sab));z-index:8001;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
+.timer-mini-pill{position:relative;pointer-events:auto;display:flex;align-items:center;gap:10px;background:#0f172a;border:1px solid rgba(255,255,255,0.12);border-radius:999px;padding:8px 10px 8px 8px;box-shadow:0 6px 20px rgba(0,0,0,0.4);cursor:pointer}
 .timer-mini-pill.hidden{display:none}
+.timer-mini-pill.stacked{box-shadow:4px 4px 0 -1px #1e293b,4px 4px 0 0 rgba(255,255,255,0.12),0 6px 20px rgba(0,0,0,0.4)}
+.timer-mini-count{position:absolute;top:-7px;left:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #0f172a;box-sizing:border-box}
 .timer-mini-ring{position:relative;width:36px;height:36px;flex-shrink:0}
 .timer-mini-svg{transform:rotate(-90deg)}
 .timer-mini-bg{fill:none;stroke:rgba(255,255,255,0.08);stroke-width:4}
@@ -355,17 +358,10 @@ html[data-theme="light"] img{filter:invert(1) hue-rotate(180deg)}
   </div>
 </div>
 
-<!-- 휴식 타이머 최소화 상태 플로팅 핀 -->
-<div id="timer-mini-pill" class="timer-mini-pill hidden">
-  <div class="timer-mini-ring">
-    <svg class="timer-mini-svg" width="36" height="36" viewBox="0 0 36 36">
-      <circle class="timer-mini-bg" cx="18" cy="18" r="16"/>
-      <circle class="timer-mini-prog" id="timer-mini-prog" cx="18" cy="18" r="16"
-        stroke-dasharray="100.5" stroke-dashoffset="0"/>
-    </svg>
-    <div class="timer-mini-sec" id="timer-mini-sec">60</div>
-  </div>
-  <div class="timer-mini-text" id="timer-mini-text">휴식 중</div>
+<!-- 휴식 타이머 최소화 상태 플로팅 핀 (위·아래 2칸, 겹친 개수는 +N) -->
+<div id="timer-stack" class="timer-stack">
+  <div id="timer-slot-top" class="timer-mini-pill hidden" data-slot="top"></div>
+  <div id="timer-slot-bottom" class="timer-mini-pill hidden" data-slot="bottom"></div>
 </div>
 
 <div id="debug-panel" class="debug-panel hidden"></div>
@@ -2678,89 +2674,191 @@ function cancelRestEndInSW() {
   } catch(_) {}
 }
 
+// ── 휴식 타이머 (여러 개 동시 진행) ──────────────────────────
+// 타이머마다 독립 카운트다운. 팝업에는 1개(포커스)만, 플로팅 핀은 위·아래 2칸만 보인다.
+// 새 타이머는 아래 → 위 → 아래 … 번갈아 칸을 차지하고, 같은 칸에 가려진 타이머 수는 +N 배지로 표시.
+let _timers = [];        // {id, title, next, accent, total, endTime, remaining, slot, fiveFired}
+let _timerSeq = 0;       // 진행 중 타이머가 없을 때 0으로 초기화 → 첫 타이머는 항상 아래 칸
+let _focusTimerId = null; // 팝업에 보이는 타이머 (null = 팝업 닫힘)
+let _timerMinimized = false;
+let _lastNotifiedKey = '';
+
+function _timerById(id) { return _timers.find(t => t.id === id) || null; }
+function _timerColor(t) {
+  return t.remaining > t.total * 0.5 ? '#22c55e' : t.remaining > t.total * 0.25 ? '#f59e0b' : '#ef4444';
+}
+
 function startRestTimer(restStr, exerciseTitle, nextSetInfo, accentColor) {
   // 휴식 시간 파싱 (예: '90초', '60초', '—')
   if (!restStr || restStr === '—') return;
   const sec = parseInt(restStr) || 60;
+
+  if (!_timers.length) _timerSeq = 0;
+  const t = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    title: exerciseTitle || '', next: nextSetInfo || '—', accent: accentColor || '#6366f1',
+    total: sec, endTime: Date.now() + sec * 1000, remaining: sec,
+    slot: (_timerSeq++ % 2 === 0) ? 'bottom' : 'top', fiveFired: false,
+  };
+  _timers.push(t);
   _timerRemaining = sec;
 
-  // 뱃지 색상
-  const badge = document.getElementById('timer-badge');
-  if (badge) {
-    badge.textContent = '✅ 세트 완료!';
-    badge.style.background = (accentColor||'#6366f1') + '22';
-    badge.style.color = accentColor || '#a5b4fc';
-    badge.style.border = '1px solid ' + (accentColor||'#6366f1') + '44';
-  }
-  // 운동명/다음 세트 정보
-  const exEl   = document.getElementById('timer-exercise');
-  const nextEl = document.getElementById('timer-next-text');
-  if (exEl)   exEl.textContent  = exerciseTitle || '';
-  if (nextEl) nextEl.textContent = nextSetInfo   || '—';
-
-  // 프로그레스 원 초기화
-  const progEl = document.getElementById('timer-prog');
-  if (progEl) {
-    progEl.style.stroke = accentColor || '#6366f1';
-    progEl.style.strokeDashoffset = '0';
-    progEl.style.transition = 'none';
-  }
-
-  // 팝업 표시
-  document.getElementById('timer-overlay').classList.remove('hidden');
-  updateTimerDisplay(sec, sec);
+  // 다른 타이머를 최소화해 둔 상태면 새 타이머도 핀으로만 시작 (팝업이 연달아 뜨지 않게)
+  if (_timerMinimized && _timers.length > 1) _focusTimerId = null;
+  else { _focusTimerId = t.id; _timerMinimized = false; _fillTimerPopup(t); }
+  _renderTimerUI();
 
   // 화면 꺼짐 방지 + 알림 권한 확보
   requestWakeLock();
   ensureNotifyPermission();
-
-  // 실제 종료 시각 기준으로 계산 (백그라운드에서 setInterval이 느려져도 정확)
-  const endTime = Date.now() + sec * 1000;
-  let _fivesecFired = false;
-  let _lastNotifiedSec = -1; // 알림바 중복 업데이트 방지용
-
-  // 카운트다운 시작 시 알림바에 상시 표시
-  updatePersistentNotification(exerciseTitle, sec, sec, nextSetInfo);
-
+  updatePersistentNotification(t.title, sec, sec, t.next);
   // SW에 종료 시점 알림을 독립 예약 (메인 페이지가 백그라운드에서 멈춰도 종료 알림은 보장)
-  scheduleRestEndInSW(sec, exerciseTitle, nextSetInfo);
+  scheduleRestEndInSW(sec, t.title, t.next);
 
-  // 카운트다운 시작
-  clearInterval(_timerInterval);
-  _timerInterval = setInterval(() => {
-    const remainMs = endTime - Date.now();
-    _timerRemaining = Math.max(0, Math.ceil(remainMs / 1000));
-    updateTimerDisplay(_timerRemaining, sec);
+  if (!_timerInterval) _timerInterval = setInterval(_tickTimers, 1000);
+}
 
-    // 알림바 텍스트를 매초 갱신 (같은 tag로 덮어쓰기 → 알림 1개 유지)
-    if (_timerRemaining !== _lastNotifiedSec) {
-      _lastNotifiedSec = _timerRemaining;
-      updatePersistentNotification(exerciseTitle, _timerRemaining, sec, nextSetInfo);
-    }
-
+function _tickTimers() {
+  const now = Date.now();
+  const done = [];
+  _timers.forEach(t => {
+    if (t.finished) return;
+    t.remaining = Math.max(0, Math.ceil((t.endTime - now) / 1000));
     // 5초 남으면 진동 — 포그라운드는 즉시 vibrate(), 백그라운드는 SW 알림의 vibrate로
-    if (_timerRemaining <= 5 && !_fivesecFired) {
-      _fivesecFired = true;
-      if (document.visibilityState === 'visible' && navigator.vibrate) {
-        navigator.vibrate(100);
-      } else {
-        fireVibrateNotification('⏱ 5초 남았습니다', exerciseTitle, [100]);
-      }
+    if (t.remaining <= 5 && !t.fiveFired) {
+      t.fiveFired = true;
+      if (document.visibilityState === 'visible' && navigator.vibrate) navigator.vibrate(100);
+      else fireVibrateNotification('⏱ 5초 남았습니다', t.title, [100]);
     }
+    if (t.remaining <= 0) { t.finished = true; done.push(t); }
+  });
+  done.forEach(t => {
+    if (document.visibilityState === 'visible' && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    fireRestNotification('✅ 휴식 끝!', `${t.title || '운동'} — ${t.next || '다음 세트 시작하세요'}`, [200, 100, 200]);
+  });
+  if (done.length) {
+    // 정상 종료: SW 예약은 취소하지 않음 (이미 실행됐거나 곧 실행될 알림은 같은 tag로 병합)
+    setTimeout(() => done.forEach(t => _removeTimer(t.id, false)), 300);
+  }
+  _renderTimerUI();
+  // 알림바: 가장 먼저 끝나는 타이머 기준으로 매초 갱신
+  const soon = _timers.filter(t => t.remaining > 0).sort((a, b) => a.remaining - b.remaining)[0];
+  if (soon) {
+    const key = soon.id + ':' + soon.remaining + ':' + _timers.length;
+    if (key !== _lastNotifiedKey) {
+      _lastNotifiedKey = key;
+      const extra = _timers.length > 1 ? ` (+${_timers.length - 1}개 진행 중)` : '';
+      updatePersistentNotification(soon.title + extra, soon.remaining, soon.total, soon.next);
+    }
+  }
+}
 
-    if (_timerRemaining <= 0) {
-      clearInterval(_timerInterval);
-      if (document.visibilityState === 'visible' && navigator.vibrate) {
-        navigator.vibrate([200, 100, 200]);
-      }
-      // 종료 알림은 항상 SW를 통해 (백그라운드 진동 보장)
-      fireRestNotification('✅ 휴식 끝!', `${exerciseTitle || '운동'} — ${nextSetInfo || '다음 세트 시작하세요'}`, [200, 100, 200]);
-      releaseWakeLock();
-      // 정상 종료: SW 예약은 취소하지 않음 — 이미 실행됐거나 곧 실행될 SW 알림이
-      // 중복이어도 tag가 같아 알림 1개로 병합되므로 안전. 취소하면 타이밍이 어긋날 때 노쇼 위험.
-      setTimeout(closeTimerUIOnly, 300);
+function _removeTimer(id, cancelled) {
+  const t = _timerById(id);
+  if (!t) return;
+  _timers = _timers.filter(x => x.id !== id);
+  if (_focusTimerId === id) _focusTimerId = null;
+  if (!_timers.length) {
+    clearInterval(_timerInterval); _timerInterval = null;
+    _timerRemaining = 0; _timerMinimized = false;
+    releaseWakeLock();
+    clearPersistentNotification();
+    if (cancelled) cancelRestEndInSW();
+  }
+  _renderTimerUI();
+}
+
+// 팝업 내용 채우기 (뱃지·운동명·다음 세트)
+function _fillTimerPopup(t) {
+  const badge = document.getElementById('timer-badge');
+  if (badge) {
+    badge.textContent = '✅ 세트 완료!';
+    badge.style.background = t.accent + '22';
+    badge.style.color = t.accent;
+    badge.style.border = '1px solid ' + t.accent + '44';
+  }
+  const exEl = document.getElementById('timer-exercise');
+  const nextEl = document.getElementById('timer-next-text');
+  if (exEl) exEl.textContent = t.title;
+  if (nextEl) nextEl.textContent = t.next;
+  const progEl = document.getElementById('timer-prog');
+  if (progEl) { progEl.style.transition = 'none'; progEl.style.strokeDashoffset = '0'; }
+  updateTimerDisplay(t.remaining, t.total);
+}
+
+function updateTimerDisplay(remaining, total) {
+  const secEl  = document.getElementById('timer-seconds');
+  const progEl = document.getElementById('timer-prog');
+  if (secEl) secEl.textContent = remaining;
+  if (progEl) {
+    const CIRCUMFERENCE = 389.6;
+    progEl.style.transition = remaining < total ? 'stroke-dashoffset 1s linear' : 'none';
+    progEl.style.strokeDashoffset = CIRCUMFERENCE * (1 - remaining / total);
+    // 색상 변화: 초록→주황→빨강
+    progEl.style.stroke = remaining > total * 0.5 ? '#22c55e' : remaining > total * 0.25 ? '#f59e0b' : '#ef4444';
+  }
+}
+
+// 팝업 + 위/아래 핀 2칸 다시 그리기
+function _renderTimerUI() {
+  const overlay = document.getElementById('timer-overlay');
+  const focus = _timerById(_focusTimerId);
+  if (overlay) overlay.classList.toggle('hidden', !focus);
+  if (focus) updateTimerDisplay(focus.remaining, focus.total);
+
+  const MINI_CIRC = 100.5;
+  ['top', 'bottom'].forEach(slot => {
+    const el = document.getElementById('timer-slot-' + slot);
+    if (!el) return;
+    // 이 칸의 타이머 (팝업에 떠 있는 것 제외), 최근 것이 맨 위
+    const list = _timers.filter(t => t.slot === slot && t.id !== _focusTimerId && t.remaining > 0);
+    if (!list.length) { el.classList.add('hidden'); el.innerHTML = ''; el.dataset.tid = ''; return; }
+    const t = list[list.length - 1];
+    const hiddenCnt = list.length - 1;
+    const color = _timerColor(t);
+    const offset = MINI_CIRC * (1 - t.remaining / t.total);
+    el.classList.remove('hidden');
+    el.classList.toggle('stacked', hiddenCnt > 0);
+    if (el.dataset.tid !== t.id) {
+      el.dataset.tid = t.id;
+      el.innerHTML = `<div class="timer-mini-ring"><svg class="timer-mini-svg" width="36" height="36" viewBox="0 0 36 36"><circle class="timer-mini-bg" cx="18" cy="18" r="16"/><circle class="timer-mini-prog" cx="18" cy="18" r="16" stroke-dasharray="100.5" style="transition:none;stroke-dashoffset:${offset};stroke:${color}"/></svg><div class="timer-mini-sec">${t.remaining}</div></div><div class="timer-mini-text"></div><span class="timer-mini-count"></span>`;
+      el.querySelector('.timer-mini-text').textContent = t.title || '휴식 중';
+    } else {
+      const prog = el.querySelector('.timer-mini-prog');
+      prog.style.transition = 'stroke-dashoffset 1s linear';
+      prog.style.strokeDashoffset = offset;
+      prog.style.stroke = color;
+      el.querySelector('.timer-mini-sec').textContent = t.remaining;
     }
-  }, 1000); // 알림바 초당 갱신에 맞춰 1초 간격
+    const cnt = el.querySelector('.timer-mini-count');
+    cnt.textContent = hiddenCnt > 0 ? '+' + hiddenCnt : '';
+    cnt.style.display = hiddenCnt > 0 ? '' : 'none';
+  });
+}
+
+// ── 최소화 / 복원 ──────────────────────────────────────────
+// 카운트다운은 건드리지 않고 표시만 바꾼다. 최소화해도 타이머는 멈추거나 초기화되지 않는다.
+function minimizeTimer() {
+  if (!_timers.length) return;
+  _timerMinimized = true;
+  _focusTimerId = null;
+  _renderTimerUI();
+}
+
+// 핀을 누르면 그 타이머를 팝업으로
+function restoreTimer(id) {
+  const t = _timerById(id) || _timers[_timers.length - 1];
+  if (!t) return;
+  _timerMinimized = false;
+  _focusTimerId = t.id;
+  _fillTimerPopup(t);
+  _renderTimerUI();
+}
+
+// 건너뛰기 버튼 — 팝업에 떠 있는 타이머만 끝낸다 (다른 타이머는 계속)
+function closeTimer() {
+  if (_focusTimerId) _removeTimer(_focusTimerId, true);
+  else _renderTimerUI();
 }
 
 // 카운트다운 내내 상단 알림바에 남은 시간을 표시 (같은 tag로 매초 갱신)
@@ -2797,85 +2895,6 @@ function clearPersistentNotification() {
       });
     }
   } catch(_) {}
-}
-
-function updateTimerDisplay(remaining, total) {
-  const secEl  = document.getElementById('timer-seconds');
-  const progEl = document.getElementById('timer-prog');
-  if (secEl) secEl.textContent = remaining;
-
-  // 프로그레스 원
-  if (progEl) {
-    const CIRCUMFERENCE = 389.6;
-    const ratio  = remaining / total;
-    const offset = CIRCUMFERENCE * (1 - ratio);
-    progEl.style.transition = remaining < total ? 'stroke-dashoffset 1s linear' : 'none';
-    progEl.style.strokeDashoffset = offset;
-    // 색상 변화: 초록→주황→빨강
-    progEl.style.stroke = remaining > total * 0.5 ? '#22c55e'
-                        : remaining > total * 0.25 ? '#f59e0b' : '#ef4444';
-  }
-
-  // 최소화 상태 플로팅 핀도 동일하게 갱신 (최소화 중에도 카운트 반영)
-  const miniSecEl  = document.getElementById('timer-mini-sec');
-  const miniProgEl = document.getElementById('timer-mini-prog');
-  if (miniSecEl) miniSecEl.textContent = remaining;
-  if (miniProgEl) {
-    const MINI_CIRC = 100.5;
-    const ratio  = remaining / total;
-    const offset = MINI_CIRC * (1 - ratio);
-    miniProgEl.style.transition = remaining < total ? 'stroke-dashoffset 1s linear' : 'none';
-    miniProgEl.style.strokeDashoffset = offset;
-    miniProgEl.style.stroke = remaining > total * 0.5 ? '#22c55e'
-                             : remaining > total * 0.25 ? '#f59e0b' : '#ef4444';
-  }
-}
-
-// ── 최소화 / 복원 ──────────────────────────────────────────
-// 카운트다운(_timerInterval, _timerRemaining, endTime, SW 예약)은 전혀 건드리지 않고
-// 팝업 표시 여부만 토글한다. 즉, 최소화해도 타이머는 멈추거나 초기화되지 않는다.
-let _timerMinimized = false;
-
-function minimizeTimer() {
-  if (!_timerInterval && _timerRemaining <= 0) return; // 진행중인 타이머 없으면 무시
-  _timerMinimized = true;
-  const overlay = document.getElementById('timer-overlay');
-  const pill    = document.getElementById('timer-mini-pill');
-  const miniTextEl = document.getElementById('timer-mini-text');
-  if (miniTextEl) {
-    const exText = document.getElementById('timer-exercise');
-    miniTextEl.textContent = (exText && exText.textContent) ? exText.textContent : '휴식 중';
-  }
-  if (overlay) overlay.classList.add('hidden');
-  if (pill) pill.classList.remove('hidden');
-}
-
-function restoreTimer() {
-  _timerMinimized = false;
-  const overlay = document.getElementById('timer-overlay');
-  const pill    = document.getElementById('timer-mini-pill');
-  if (pill) pill.classList.add('hidden');
-  if (overlay) overlay.classList.remove('hidden');
-}
-
-// 건너뛰기 버튼 / 외부 취소용 — SW 예약도 함께 취소 (조기 종료했으므로 SW의 종료 알림은 불필요)
-function closeTimer() {
-  clearInterval(_timerInterval);
-  releaseWakeLock();
-  clearPersistentNotification();
-  cancelRestEndInSW();
-  _timerMinimized = false;
-  document.getElementById('timer-overlay').classList.add('hidden');
-  document.getElementById('timer-mini-pill').classList.add('hidden');
-}
-// 정상 카운트다운 완료용 — SW 예약은 그대로 둠 (이미 알림이 발사됐거나 발사 예정이므로 취소하면 노쇼 위험)
-function closeTimerUIOnly() {
-  clearInterval(_timerInterval);
-  releaseWakeLock();
-  clearPersistentNotification();
-  _timerMinimized = false;
-  document.getElementById('timer-overlay').classList.add('hidden');
-  document.getElementById('timer-mini-pill').classList.add('hidden');
 }
 
 function renderCalendar() {
@@ -3250,8 +3269,9 @@ document.addEventListener('click', function(e) {
     minimizeTimer();
     return;
   }
-  if (e.target.closest('#timer-mini-pill')) {
-    restoreTimer();
+  const _pill = e.target.closest('.timer-mini-pill');
+  if (_pill && _pill.dataset.tid) {
+    restoreTimer(_pill.dataset.tid);
     return;
   }
 
