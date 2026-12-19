@@ -127,19 +127,25 @@ html[data-theme="light"] img{filter:invert(1) hue-rotate(180deg)}
 .illust-phase{font-size:9px;color:#374151}
 .set-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
 .set-thead th{padding:6px 8px;text-align:left;color:#374151;font-weight:700;font-size:10px;background:rgba(255,255,255,0.02)}
-.set-thead th:nth-child(1){width:20%}
-.set-thead th:nth-child(2){width:16%}
-.set-thead th:nth-child(3){width:20%}
-.set-thead th:nth-child(4){width:44%}
+.set-thead th:nth-child(1){width:14%}
+.set-thead th:nth-child(2){width:28%}
+.set-thead th:nth-child(3){width:21%}
+.set-thead th:nth-child(4){width:37%}
 .set-table.nw .set-thead th:nth-child(1){width:22%}
 .set-table.nw .set-thead th:nth-child(2){width:46%}
 .set-table.nw .set-thead th:nth-child(3){width:32%}
 .set-row{border-top:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:background .15s}
 .set-row.checked{background:rgba(34,197,94,0.05)}
-.set-row td{padding:7px 8px;vertical-align:top}
+.set-row td{padding:7px 6px;vertical-align:middle}
+.set-thead th{padding-left:6px;padding-right:6px}
+.set-row td:first-child{padding-right:2px}
+.set-table .setup-chip{padding:3px 7px}
+.set-table .setup-input{width:40px}
+.set-table .sw{gap:3px}
 .cb-wrap{display:inline-flex;align-items:center;gap:6px}
 .cb-box{width:16px;height:16px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;transition:all .15s}
 .set-reps{font-weight:700;white-space:nowrap;font-size:18px}
+.set-reps.long{font-size:15px;white-space:normal;word-break:keep-all;line-height:1.15;letter-spacing:-.3px}
 .set-reps.checked{color:#64748b;text-decoration:line-through}
 .set-note{color:#64748b;font-size:10px;line-height:1.35;word-break:keep-all}
 .ex-tip{margin:8px 11px 0;border-radius:0 6px 6px 0;background:rgba(255,255,255,0.03);padding:6px 10px;font-size:11px;color:#94a3b8;border-left-width:3px;border-left-style:solid}
@@ -2044,7 +2050,7 @@ function buildExBlock(b, bi, accent, dispId) {
     const checked  = !!checks[activeDay][bi + '-' + si];
     const isWU     = s.set === 'WU';
     const setColor = isWU ? '#475569' : checked ? '#4ade80' : accent;
-    return `<tr class="set-row ${checked?'checked':''}" data-action="toggle-set" data-bi="${bi}" data-si="${si}"><td style="font-weight:900;color:${setColor};font-size:12px"><span class="cb-wrap"><span class="cb-box" style="border:2px solid ${isWU?'#47556944':(checked?'#22c55e':accent+'66')};background:${checked?'#22c55e':'transparent'};color:#fff">${checked?'✓':''}</span>${s.set}</span></td><td class="set-reps ${checked?'checked':''}">${s.reps}</td><td>${rpeBadge(s.rpe)}</td>${b.noWeight ? '' : `<td>${setUpCellHTML(b.title, si)}</td>`}</tr>`;
+    return `<tr class="set-row ${checked?'checked':''}" data-action="toggle-set" data-bi="${bi}" data-si="${si}"><td style="font-weight:900;color:${setColor};font-size:12px"><span class="cb-wrap"><span class="cb-box" style="border:2px solid ${isWU?'#47556944':(checked?'#22c55e':accent+'66')};background:${checked?'#22c55e':'transparent'};color:#fff">${checked?'✓':''}</span>${s.set}</span></td><td class="set-reps${String(s.reps).length>4?' long':''} ${checked?'checked':''}">${String(s.reps).replace(/\+/g,'+<wbr>')}</td><td>${rpeBadge(s.rpe)}</td>${b.noWeight ? '' : `<td>${setUpCellHTML(b.title, si)}</td>`}</tr>`;
   }).join('');
 
   const illustHTML = hasPhoto ? `<div class="illust-grid"><div class="illust-card" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06)"><div class="illust-label" style="color:#475569">⚪ 이완</div><div class="illust-svg-wrap">${photo.ext}</div><div class="illust-phase">시작 자세</div></div><div class="illust-card" style="background:${isCable?'rgba(34,211,238,0.06)':'rgba(167,139,250,0.06)'};border:1px solid ${isCable?'rgba(34,211,238,0.2)':'rgba(167,139,250,0.25)'}"><div class="illust-label" style="color:${isCable?'#22d3ee':'#a78bfa'}">${isCable?'🔵 수축':'🟣 수축'}</div><div class="illust-svg-wrap">${photo.con}</div><div class="illust-phase">끝 자세</div></div></div>` : '';
