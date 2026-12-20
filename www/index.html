@@ -2164,11 +2164,29 @@ function applyTheme(mode) {
   if (d) d.classList.toggle('active', mode !== 'light');
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', mode === 'light' ? '#f7f7ef' : '#080810');
+  syncSystemBars(mode);
+}
+// 안드로이드 앱: 상단바·하단바 배경을 앱 테마 색으로, 아이콘(시계·배터리)은 잘 보이는 색으로
+function syncSystemBars(mode) {
+  try {
+    const C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+    const P = (C.Plugins && C.Plugins.BarColor) || (C.registerPlugin && C.registerPlugin('BarColor'));
+    if (!P) return;
+    const light = mode === 'light';
+    P.set({ color: light ? '#f7f7ef' : '#080810', lightBackground: light }).catch(() => {});
+  } catch(_) {}
 }
 (function initTheme() {
   let t = 'dark';
   try { if (localStorage.getItem('gym_theme') === 'light') t = 'light'; } catch(e) {}
   applyTheme(t);
+})();
+// 휴대폰 다크모드 전환·앱 복귀 때 시스템이 아이콘 색을 되돌리므로 다시 맞춘다
+(function keepSystemBarsInSync() {
+  const resync = () => syncSystemBars(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+  document.addEventListener('resume', () => setTimeout(resync, 100));
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(resync, 100)); } catch(_) {}
 })();
 
 function ensureDayKeys() {
