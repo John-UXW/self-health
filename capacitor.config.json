@@ -1,5 +1,10 @@
 {
   "appId": "com.jaewoo.homegym",
   "appName": "홈짐 루틴",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
+  }
 }
