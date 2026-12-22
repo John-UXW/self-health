@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -36,6 +37,19 @@ public class MainActivity extends BridgeActivity {
             return WindowInsetsCompat.CONSUMED;
         });
         ViewCompat.requestApplyInsets(content);
+
+        // 뒤로 가기: 운동 이미지 확대 창이 열려 있으면 그 창만 닫고, 아니면 원래 동작대로 처리한다.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                getBridge().getWebView().evaluateJavascript("!!(window.closeImageViewer && window.closeImageViewer())", closed -> {
+                    if ("true".equals(closed)) return;
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                });
+            }
+        });
     }
 
     /** 앱 테마(라이트/다크)에 맞춰 시스템 바 배경색과 아이콘 색을 바꾼다. */
