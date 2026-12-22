@@ -2160,11 +2160,29 @@ function applyTheme(mode) {
   if (d) d.classList.toggle('active', mode !== 'light');
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', mode === 'light' ? '#f7f7ef' : '#080810');
+  syncSystemBars(mode);
+}
+// 안드로이드 앱: 상단바·하단바 배경을 앱 테마 색으로, 아이콘(시계·배터리)은 잘 보이는 색으로
+function syncSystemBars(mode) {
+  try {
+    const C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+    const P = (C.Plugins && C.Plugins.BarColor) || (C.registerPlugin && C.registerPlugin('BarColor'));
+    if (!P) return;
+    const light = mode === 'light';
+    P.set({ color: light ? '#f7f7ef' : '#080810', lightBackground: light }).catch(() => {});
+  } catch(_) {}
 }
 (function initTheme() {
   let t = 'dark';
   try { if (localStorage.getItem('gym_theme') === 'light') t = 'light'; } catch(e) {}
   applyTheme(t);
+})();
+// 휴대폰 다크모드 전환·앱 복귀 때 시스템이 아이콘 색을 되돌리므로 다시 맞춘다
+(function keepSystemBarsInSync() {
+  const resync = () => syncSystemBars(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+  document.addEventListener('resume', () => setTimeout(resync, 100));
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(resync, 100)); } catch(_) {}
 })();
 
 function ensureDayKeys() {
@@ -2656,7 +2674,9 @@ function fireVibrateNotification(title, exerciseTitle, vibratePattern) {
 
 // SW에 "N초 후 휴식 종료 알림"을 독립 예약 — 메인 페이지 setInterval이
 // 백그라운드에서 멈춰도 SW가 스스로 setTimeout으로 실행해 알림을 보장한다.
-function scheduleRestEndInSW(sec, exerciseTitle, nextSetInfo) {
+function scheduleRestEndInSW(sec, exerciseTitle, nextSetInfo, nid) {
+  // 안드로이드 앱: 네이티브 예약 알림(진동+소리)으로 백그라운드·화면 꺼짐에도 종료 알림 보장
+  scheduleNativeRestEnd(sec, exerciseTitle, nextSetInfo, nid);
   try {
     if (!_swRegistration || !_swRegistration.active) return;
     _swRegistration.active.postMessage({
@@ -2667,11 +2687,140 @@ function scheduleRestEndInSW(sec, exerciseTitle, nextSetInfo) {
     });
   } catch(_) {}
 }
-function cancelRestEndInSW() {
+function cancelRestEndInSW(nid) {
+  cancelNativeRestEnd(nid);
   try {
     if (!_swRegistration || !_swRegistration.active) return;
     _swRegistration.active.postMessage({ type: 'CANCEL_REST_END' });
   } catch(_) {}
+}
+
+// ── 진동 + 비프음 (안드로이드 앱 / 브라우저 공통) ────────────
+// 앱(Capacitor WebView)에서는 navigator.vibrate·Notification API가 동작하지 않으므로
+// 네이티브 플러그인(Haptics, LocalNotifications)을 쓰고, 브라우저에서는 웹 API로 대체한다.
+const _isNativeApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+function _capPlugin(name) {
+  try {
+    const C = window.Capacitor;
+    if (!C) return null;
+    if (C.Plugins && C.Plugins[name]) return C.Plugins[name];
+    return C.registerPlugin ? C.registerPlugin(name) : null;
+  } catch(_) { return null; }
+}
+// 앱이 백그라운드로 갔는지 (Capacitor가 document에 pause/resume 이벤트를 보냄)
+let _appInBackground = false;
+document.addEventListener('pause',  () => { _appInBackground = true;  });
+document.addEventListener('resume', () => { _appInBackground = false; });
+function _isForeground() { return !_appInBackground && document.visibilityState === 'visible'; }
+
+// pattern: 숫자(ms) 또는 [진동, 쉼, 진동, ...]
+function buzz(pattern) {
+  const p = Array.isArray(pattern) ? pattern : [pattern];
+  const H = _isNativeApp ? _capPlugin('Haptics') : null;
+  if (H) {
+    let t = 0;
+    p.forEach((ms, i) => {
+      if (i % 2 === 0) setTimeout(() => { try { H.vibrate({ duration: ms }).catch(() => {}); } catch(_) {} }, t);
+      t += ms;
+    });
+    return;
+  }
+  try { if (navigator.vibrate) navigator.vibrate(p); } catch(_) {}
+}
+
+let _audioCtx = null;
+function _getAudioCtx() {
+  try {
+    if (!_audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      _audioCtx = new AC();
+    }
+    return _audioCtx;
+  } catch(_) { return null; }
+}
+// 첫 터치 때 오디오를 깨워 둠 (자동재생 제한 대응)
+document.addEventListener('pointerdown', () => {
+  const c = _getAudioCtx();
+  if (c && c.state === 'suspended') c.resume().catch(() => {});
+}, { passive: true });
+
+// count번 '삐' 소리
+function beep(count, freq, ms) {
+  const ctx = _getAudioCtx();
+  if (!ctx) return;
+  try {
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const dur = (ms || 150) / 1000, gap = 0.12;
+    let t = ctx.currentTime + 0.03;
+    for (let i = 0; i < (count || 1); i++) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = freq || 880;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.35, t + 0.01);
+      g.gain.setValueAtTime(0.35, t + dur - 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + dur + 0.02);
+      t += dur + gap;
+    }
+  } catch(e) { dlog('beep 오류: ' + e.message, true); }
+}
+// 5초 전: 짧게 1번 / 종료: 길게 3번 — 진동과 소리를 함께
+function alertRestWarn() { buzz(150); beep(1, 880, 120); }
+function alertRestEnd()  { buzz([350, 150, 350, 150, 350]); beep(3, 1047, 200); }
+
+// 백그라운드·화면 꺼짐용 네이티브 예약 알림 (앱에서만)
+const REST_END_NOTIF_ID = 7001;
+const REST_END_CHANNEL  = 'rest-end';
+let _restNotifReady = null;
+function _ensureRestNotif() {
+  if (!_isNativeApp) return Promise.resolve(null);
+  if (_restNotifReady) return _restNotifReady;
+  const LN = _capPlugin('LocalNotifications');
+  if (!LN) return Promise.resolve(null);
+  _restNotifReady = (async () => {
+    try {
+      let perm = await LN.checkPermissions();
+      if (perm.display !== 'granted') perm = await LN.requestPermissions();
+      if (perm.display !== 'granted') { dlog('앱 알림 권한 없음 — 백그라운드 종료 알림 꺼짐', true); return null; }
+      await LN.createChannel({
+        id: REST_END_CHANNEL, name: '휴식 종료 알림',
+        description: '휴식 타이머가 끝나면 진동과 소리로 알립니다',
+        importance: 5, visibility: 1, vibration: true, lights: true,
+      });
+      return LN;
+    } catch(e) { dlog('앱 알림 준비 오류: ' + e.message, true); return null; }
+  })();
+  return _restNotifReady;
+}
+// nid: 타이머마다 다른 알림 번호 → 여러 타이머가 동시에 돌아도 각자 종료 알림
+function scheduleNativeRestEnd(sec, exerciseTitle, nextSetInfo, nid) {
+  const id = nid || REST_END_NOTIF_ID;
+  _ensureRestNotif().then(async LN => {
+    if (!LN) return;
+    try {
+      await LN.cancel({ notifications: [{ id }] });
+      // 화면을 보고 있으면 타이머가 1초 안에 이 예약을 취소하고 직접 울린다.
+      // 1.5초 여유는 그 취소가 먼저 일어나게 하려는 것 (앞에 있을 때 두 번 울리지 않게).
+      await LN.schedule({ notifications: [{
+        id,
+        title: '✅ 휴식 끝!',
+        body: (exerciseTitle || '운동') + ' — ' + (nextSetInfo || '다음 세트 시작하세요'),
+        channelId: REST_END_CHANNEL,
+        schedule: { at: new Date(Date.now() + sec * 1000 + 1500), allowWhileIdle: true },
+        autoCancel: true,
+      }] });
+    } catch(e) { dlog('앱 알림 예약 오류: ' + e.message, true); }
+  });
+}
+function cancelNativeRestEnd(nid) {
+  if (!_isNativeApp) return;
+  const LN = _capPlugin('LocalNotifications');
+  if (!LN) return;
+  try { LN.cancel({ notifications: [{ id: nid || REST_END_NOTIF_ID }] }).catch(() => {}); } catch(_) {}
 }
 
 // ── 휴식 타이머 (여러 개 동시 진행) ──────────────────────────
@@ -2682,6 +2831,7 @@ let _timerSeq = 0;       // 진행 중 타이머가 없을 때 0으로 초기화
 let _focusTimerId = null; // 팝업에 보이는 타이머 (null = 팝업 닫힘)
 let _timerMinimized = false;
 let _lastNotifiedKey = '';
+let _timerNid = 0;        // 앱 예약 알림 번호 (7001~7999 순환)
 
 function _timerById(id) { return _timers.find(t => t.id === id) || null; }
 function _timerColor(t) {
@@ -2699,6 +2849,7 @@ function startRestTimer(restStr, exerciseTitle, nextSetInfo, accentColor) {
     title: exerciseTitle || '', next: nextSetInfo || '—', accent: accentColor || '#6366f1',
     total: sec, endTime: Date.now() + sec * 1000, remaining: sec,
     slot: (_timerSeq++ % 2 === 0) ? 'bottom' : 'top', fiveFired: false,
+    nid: REST_END_NOTIF_ID + (_timerNid++ % 999),
   };
   _timers.push(t);
   _timerRemaining = sec;
@@ -2713,7 +2864,7 @@ function startRestTimer(restStr, exerciseTitle, nextSetInfo, accentColor) {
   ensureNotifyPermission();
   updatePersistentNotification(t.title, sec, sec, t.next);
   // SW에 종료 시점 알림을 독립 예약 (메인 페이지가 백그라운드에서 멈춰도 종료 알림은 보장)
-  scheduleRestEndInSW(sec, t.title, t.next);
+  scheduleRestEndInSW(sec, t.title, t.next, t.nid);
 
   if (!_timerInterval) _timerInterval = setInterval(_tickTimers, 1000);
 }
@@ -2727,13 +2878,17 @@ function _tickTimers() {
     // 5초 남으면 진동 — 포그라운드는 즉시 vibrate(), 백그라운드는 SW 알림의 vibrate로
     if (t.remaining <= 5 && !t.fiveFired) {
       t.fiveFired = true;
-      if (document.visibilityState === 'visible' && navigator.vibrate) navigator.vibrate(100);
-      else fireVibrateNotification('⏱ 5초 남았습니다', t.title, [100]);
+      if (_isForeground()) alertRestWarn();
+      else if (!_isNativeApp) fireVibrateNotification('⏱ 5초 남았습니다', t.title, [100]);
     }
     if (t.remaining <= 0) { t.finished = true; done.push(t); }
   });
   done.forEach(t => {
-    if (document.visibilityState === 'visible' && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (_isForeground()) {
+      // 화면을 보고 있으면 예약 알림을 취소하고 직접 진동+비프음
+      cancelNativeRestEnd(t.nid);
+      alertRestEnd();
+    }
     fireRestNotification('✅ 휴식 끝!', `${t.title || '운동'} — ${t.next || '다음 세트 시작하세요'}`, [200, 100, 200]);
   });
   if (done.length) {
@@ -2757,13 +2912,13 @@ function _removeTimer(id, cancelled) {
   const t = _timerById(id);
   if (!t) return;
   _timers = _timers.filter(x => x.id !== id);
+  if (cancelled) cancelRestEndInSW(t.nid); // 건너뛴 타이머의 예약 알림만 취소
   if (_focusTimerId === id) _focusTimerId = null;
   if (!_timers.length) {
     clearInterval(_timerInterval); _timerInterval = null;
     _timerRemaining = 0; _timerMinimized = false;
     releaseWakeLock();
     clearPersistentNotification();
-    if (cancelled) cancelRestEndInSW();
   }
   _renderTimerUI();
 }
@@ -3259,8 +3414,13 @@ document.addEventListener('click', function(e) {
   }
 
   // ── 타이머 건너뛰기 (calAction 체크 전에 처리) ────────────
-  if (e.target.closest('#btn-timer-skip') || e.target.id === 'timer-overlay') {
+  if (e.target.closest('#btn-timer-skip')) {
     closeTimer();
+    return;
+  }
+  // 팝업 바깥(어두운 배경)을 누르면 끄지 않고 최소화 — 카운트다운은 핀에서 계속
+  if (e.target.id === 'timer-overlay') {
+    minimizeTimer();
     return;
   }
 
