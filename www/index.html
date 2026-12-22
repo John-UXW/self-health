@@ -122,6 +122,15 @@ html[data-theme="light"] img{filter:invert(1) hue-rotate(180deg)}
 .wb-warn{background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.3);border-radius:7px;padding:5px 10px;font-size:11px;color:#fbbf24;font-weight:700;margin:4px 0}
 .illust-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 12px 4px}
 .illust-card{border-radius:10px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.illust-svg-wrap{cursor:zoom-in}
+/* 운동 이미지 확대 보기: 화면 높이의 2/3 창 안에서 끌기·두 손가락 확대 */
+.imgv{position:fixed;inset:0;z-index:7900;background:rgba(0,0,0,0.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:calc(8px + var(--sat)) 3vw calc(8px + var(--sab));touch-action:none;user-select:none;-webkit-user-select:none}
+.imgv-bar{width:100%;max-width:720px;display:flex;align-items:center;gap:10px}
+.imgv-title{flex:1;min-width:0;font-size:14px;font-weight:800;color:#f1f5f9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imgv-stage{position:relative;width:100%;max-width:720px;height:66.67vh;height:66.67dvh;flex-shrink:0;overflow:hidden;border-radius:14px;background:#12121c;border:1px solid rgba(255,255,255,0.15);cursor:grab;touch-action:none}
+.imgv-stage img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform;pointer-events:none}
+.imgv-btn{min-width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:#1e1e2c;color:#f1f5f9;font-size:20px;font-weight:800;line-height:1;cursor:pointer}
+.imgv-tools{width:100%;max-width:720px;display:flex;gap:8px}
 .illust-label{font-size:10px;font-weight:800}
 .illust-svg-wrap{width:100%;max-width:90px;aspect-ratio:6/7}
 .illust-phase{font-size:9px;color:#374151}
@@ -3672,6 +3681,131 @@ if ('Notification' in window) dlog('알림 권한: ' + Notification.permission);
 dlog('serviceWorker 지원: ' + ('serviceWorker' in navigator));
 dlog('현재 URL: ' + location.href);
 dlog('프로토콜: ' + location.protocol);
+
+// ── 운동 이미지 확대 보기 ─────────────────────────────────
+// 창은 열 때 만들고 닫을 때 지운다 (saveToFile의 outerHTML 저장본에 남지 않게)
+(function initImageViewer() {
+  const MAX_ZOOM = 5;
+  let v = null;   // {root, stage, img, w, h, fit, scale, x, y, pts, moved, lastTap}
+
+  function apply() {
+    const W = v.stage.clientWidth, H = v.stage.clientHeight;
+    const iw = v.w * v.scale, ih = v.h * v.scale;
+    // 이미지의 어느 구석이든 창 한가운데까지 끌어올 수 있는 범위
+    v.x = Math.min(W / 2, Math.max(W / 2 - iw, v.x));
+    v.y = Math.min(H / 2, Math.max(H / 2 - ih, v.y));
+    v.img.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.scale})`;
+  }
+  function reset() {
+    const W = v.stage.clientWidth, H = v.stage.clientHeight;
+    v.fit = Math.min(W / v.w, H / v.h);
+    v.scale = v.fit;
+    v.x = (W - v.w * v.fit) / 2;
+    v.y = (H - v.h * v.fit) / 2;
+    apply();
+  }
+  // 창 안의 (cx, cy) 지점을 고정한 채 배율 변경
+  function zoomTo(scale, cx, cy) {
+    const next = Math.min(v.fit * MAX_ZOOM, Math.max(v.fit, scale));
+    v.x = cx - (cx - v.x) * next / v.scale;
+    v.y = cy - (cy - v.y) * next / v.scale;
+    v.scale = next;
+    apply();
+  }
+  function zoomCenter(ratio) {
+    zoomTo(v.scale * ratio, v.stage.clientWidth / 2, v.stage.clientHeight / 2);
+  }
+  function close() {
+    if (!v) return;
+    v.root.remove();
+    v = null;
+  }
+
+  function open(src, w, h, title) {
+    close();
+    const root = document.createElement('div');
+    root.className = 'imgv';
+    root.innerHTML = `<div class="imgv-bar"><div class="imgv-title"></div><button class="imgv-btn" data-imgv="close" aria-label="닫기">✕</button></div><div class="imgv-stage"><img alt="" draggable="false"></div><div class="imgv-tools"><button class="imgv-btn" data-imgv="out" aria-label="축소">−</button><button class="imgv-btn" data-imgv="in" aria-label="확대">＋</button><button class="imgv-btn" data-imgv="reset" style="font-size:13px;padding:0 12px">전체 보기</button></div>`;
+    root.querySelector('.imgv-title').textContent = title;
+    const stage = root.querySelector('.imgv-stage'), img = root.querySelector('img');
+    img.src = src;
+    img.style.width = w + 'px';
+    img.style.height = h + 'px';
+    document.body.appendChild(root);
+    v = {root, stage, img, w, h, pts: new Map(), moved: false, lastTap: null};
+    reset();
+
+    root.addEventListener('click', e => {
+      const btn = e.target.closest('[data-imgv]');
+      if (btn) {
+        const act = btn.dataset.imgv;
+        if (act === 'close') close();
+        else if (act === 'in') zoomCenter(1.5);
+        else if (act === 'out') zoomCenter(1 / 1.5);
+        else reset();
+      } else if (e.target === root) close();
+    });
+    stage.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (v.pts.size === 0) v.moved = false;
+      else v.moved = true;   // 두 손가락은 두 번 탭으로 세지 않음
+      v.pts.set(e.pointerId, {x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY});
+      try { stage.setPointerCapture(e.pointerId); } catch(_) {}
+    });
+    stage.addEventListener('pointermove', e => {
+      const p = v && v.pts.get(e.pointerId);
+      if (!p) return;
+      const before = [...v.pts.values()].slice(0, 2).map(q => ({x: q.x, y: q.y}));
+      p.x = e.clientX; p.y = e.clientY;
+      if (Math.hypot(p.x - p.sx, p.y - p.sy) > 8) v.moved = true;
+      const after = [...v.pts.values()].slice(0, 2);
+      if (after.length === 1) {
+        v.x += after[0].x - before[0].x;
+        v.y += after[0].y - before[0].y;
+        apply();
+        return;
+      }
+      const mid = a => ({x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2});
+      const dist = a => Math.max(1, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y));
+      const m0 = mid(before), m1 = mid(after), r = stage.getBoundingClientRect();
+      v.x += m1.x - m0.x;
+      v.y += m1.y - m0.y;
+      zoomTo(v.scale * dist(after) / dist(before), m1.x - r.left, m1.y - r.top);
+    });
+    const up = e => {
+      if (!v || !v.pts.delete(e.pointerId) || v.pts.size) return;
+      if (v.moved || e.type === 'pointercancel') { v.lastTap = null; return; }
+      const t = v.lastTap;
+      if (t && e.timeStamp - t.at < 320 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 40) {
+        // 두 번 탭: 누른 곳을 2.5배로, 이미 확대 상태면 전체 보기로
+        const r = stage.getBoundingClientRect();
+        if (v.scale > v.fit * 1.05) reset();
+        else zoomTo(v.fit * 2.5, e.clientX - r.left, e.clientY - r.top);
+        v.lastTap = null;
+      } else v.lastTap = {at: e.timeStamp, x: e.clientX, y: e.clientY};
+    };
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', up);
+    stage.addEventListener('wheel', e => {
+      e.preventDefault();
+      const r = stage.getBoundingClientRect();
+      zoomTo(v.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
+    }, {passive: false});
+  }
+
+  document.addEventListener('click', e => {
+    const wrap = e.target.closest('.illust-svg-wrap');
+    const img = wrap && wrap.querySelector('img');
+    if (!img || !img.naturalWidth) return;
+    const name = wrap.closest('.ex-block').querySelector('.ex-name');
+    const phase = wrap.parentNode.querySelector('.illust-phase');
+    open(img.src, img.naturalWidth, img.naturalHeight, [name, phase].filter(Boolean).map(el => el.textContent).join(' · '));
+  });
+  window.addEventListener('resize', () => { if (v) reset(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  // 휴대폰 뒤로 가기에서 호출: 열려 있으면 닫고 true
+  window.closeImageViewer = () => { const was = !!v; close(); return was; };
+})();
 
 // ── 14. 초기 실행 ─────────────────────────────────────────
 initPinLock();
