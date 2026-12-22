@@ -3418,9 +3418,8 @@ document.addEventListener('click', function(e) {
     closeTimer();
     return;
   }
-  // 팝업 바깥(어두운 배경)을 누르면 끄지 않고 최소화 — 카운트다운은 핀에서 계속
+  // 팝업 바깥(어두운 배경)을 눌러도 아무 반응 없음 — 끄기는 건너뛰기, 줄이기는 최소화 버튼만
   if (e.target.id === 'timer-overlay') {
-    minimizeTimer();
     return;
   }
 
