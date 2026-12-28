@@ -8,6 +8,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Certificate of the fixed signing key (public value). It must never change.
+      SIGNING_CERT_SHA256: 62349fa65d24acb1233877b53e419a63a2c7fae6cbdbab560337d07d4343265d
     steps:
       - uses: actions/checkout@v4
 
@@ -21,29 +24,41 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Use fixed debug signing key
+        env:
+          KS: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          # Without the fixed key every build is signed differently and Android refuses
+          # to install it over the existing app, so stop instead of producing such an APK.
+          if [ -z "$KS" ]; then
+            echo "::error::ANDROID_DEBUG_KEYSTORE secret is not set. Add it under Settings > Secrets and variables > Actions, then run this workflow again."
+            exit 1
+          fi
+          mkdir -p ~/.android
+          printf '%s' "$KS" | tr -d '[:space:]' | base64 -d > ~/.android/debug.keystore
+          actual=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | sed -n 's/.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')
+          if [ "$actual" != "$SIGNING_CERT_SHA256" ]; then
+            echo "::error::ANDROID_DEBUG_KEYSTORE is not the expected key. Paste the whole base64 text again."
+            exit 1
+          fi
+
       - name: Install dependencies
         run: npm ci
 
       - name: Sync web assets (www -> android)
         run: npx cap sync android
 
-      - name: Use fixed debug signing key
-        env:
-          KS: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
-        run: |
-          if [ -n "$KS" ]; then
-            mkdir -p ~/.android
-            echo "$KS" | base64 -d > ~/.android/debug.keystore
-            echo "Fixed debug keystore installed (APK can be installed over the previous one)"
-          else
-            echo "::warning::ANDROID_DEBUG_KEYSTORE secret is not set; a random debug key is used and the APK cannot be installed over the previous one"
-          fi
-
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Check APK signature
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee certs.txt
+          grep -q "$SIGNING_CERT_SHA256" certs.txt
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
