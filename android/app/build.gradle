@@ -16,6 +16,18 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        debug {
+            // Set by the Actions build so every APK has the same signature; local builds use the default key
+            def fixedKeystore = System.getenv('DEBUG_KEYSTORE_FILE')
+            if (fixedKeystore) {
+                storeFile file(fixedKeystore)
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
