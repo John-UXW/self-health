@@ -24,6 +24,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BarColorPlugin.class);
+        registerPlugin(RestTimerNotifPlugin.class);
         super.onCreate(savedInstanceState);
 
         // 휴대폰 상단바(시계·배터리)와 하단바(제스처/버튼) 영역을 비워 두고
