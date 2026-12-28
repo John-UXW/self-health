@@ -43,9 +43,9 @@ public class RestTimerNotifPlugin extends Plugin {
     @PluginMethod
     public void show(PluginCall call) {
         Context ctx = getContext();
-        Double endD = call.getDouble("endTime");
-        if (endD == null) { call.reject("endTime required"); return; }
-        long endTime = endD.longValue();
+        // JS의 Date.now() 값은 13자리 정수라 Long으로 들어온다 (getDouble은 Long이면 null을 돌려줌)
+        long endTime = call.getData().optLong("endTime", 0L);
+        if (endTime <= 0) { call.reject("endTime required"); return; }
         long left = endTime - System.currentTimeMillis();
         if (left <= 0) { hideNow(); call.resolve(new JSObject()); return; }
         try {
