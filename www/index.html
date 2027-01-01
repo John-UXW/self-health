@@ -96,6 +96,11 @@ html[data-theme="light"] img{filter:invert(1) hue-rotate(180deg)}
 .run-tag{font-size:11px;color:#374151;margin-top:2px}
 .run-done-btn{font-size:10px;border-radius:8px;padding:5px 10px;font-weight:800;transition:all .2s}
 .run-body{padding:12px 14px}
+.stair-sel{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.stair-sel button{width:56px;height:44px;border-radius:10px;border:1px solid rgba(34,197,94,.4);background:rgba(34,197,94,.12);color:#4ade80;font-size:16px;cursor:pointer}
+.stair-sel div{text-align:center}
+.stair-sel b{display:block;font-size:20px;color:#4ade80}
+.stair-sel span{font-size:10px;color:#4ade80;letter-spacing:2px}
 .run-phase-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
 .run-phase-time{width:62px;font-size:10px;color:#64748b;font-weight:700;flex-shrink:0}
 .run-phase-bar{flex:1;height:24px;border-radius:6px;display:flex;align-items:center;padding:0 9px;gap:6px}
@@ -530,7 +535,7 @@ html[data-theme="light"] img{filter:invert(1) hue-rotate(180deg)}
   <div class="total-time" id="total-time"></div>
   <div class="rules">
     <div class="rules-title">📌 운영 원칙</div>
-    <div class="rule-item">1. 근력 운동 먼저 → 마무리로 러닝 30분 (유산소는 항상 마지막)</div>
+    <div class="rule-item">1. 근력 운동 먼저 → 마무리로 천국의 계단 (유산소는 항상 마지막)</div>
     <div class="rule-item">2. A형·B형은 주 2일, 가형·나형·다형은 주 3일 로테이션</div>
     <div class="rule-item">3. 머신·케이블(A·B형) → 📈 증량 단계대로, 모든 세트 목표 횟수를 2회 연속 채우면 다음 단계 / 아령 → RPE 9 세트 2주 연속 성공 시 증량 / C형은 증량 없음</div>
     <div class="rule-item">4. 같은 근육 부위 연속 2일 운동 금지, 최소 1일 휴식 권장</div>
@@ -595,6 +600,23 @@ let weightInputs  = {};
 let exerciseNotes = {};
 let restSec = {};    // 운동별 휴식 초 {운동명: 초(0=끔)} — 없으면 루틴 기본값
 let progStage = {};  // 단계별 증량 {운동명: {s:단계('1'~'4b'), r:{날짜:{o:달성 1/0, k:기준 무게}}}} — 없으면 지난 기록으로 추정
+// 천국의 계단 시간(분): 35·25·20 중 선택, 다음 운동에도 유지. 35분 구간은 루틴 데이터 그대로 사용
+let stairMin = 35;
+let editStair = null;   // 지난 날짜 수정 중에는 그날의 시간
+const STAIR_ORDER = [35, 25, 20];
+const _stairP = (phase, pace, rpe, label) => ({phase, pace, unit: ' 레벨', rpe, label});
+const STAIR_PLANS = {
+  35: {},
+  25: {kcal: '약 210~250 kcal', phases: [_stairP('0~5분','3',5,'웜업'), _stairP('5~12분','6',7,'본운동 1세트'), _stairP('12~15분','4',6,'쿨다운 1세트'), _stairP('15~22분','6',7,'본운동 2세트'), _stairP('22~25분','4',6,'쿨다운 2세트')]},
+  20: {kcal: '약 170~200 kcal', phases: [_stairP('0~5분','3',5,'웜업'), _stairP('5~15분','6',7,'본운동'), _stairP('15~20분','4',6,'쿨다운')]},
+};
+function curStair() { return editStair || stairMin; }
+function moveStair(dir) {
+  const n = STAIR_ORDER.length, v = STAIR_ORDER[(STAIR_ORDER.indexOf(curStair()) + dir + n) % n];
+  if (editStair) editStair = v; else stairMin = v;
+  saveToStorage();
+  renderDay();
+}
 function restFor(b) {
   const v = b && restSec[b.title];
   if (v == null) return (b && b.rest) || '—';
@@ -799,7 +821,7 @@ function saveToStorage() {
   try { trackChanges(); } catch(_) {}
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage,
+      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage, stairMin,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
       orderVer: 8,
@@ -816,7 +838,7 @@ function saveToStorage() {
 function saveToFile() {
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage,
+      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage, stairMin,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
       orderVer: 8,
@@ -880,7 +902,7 @@ function saveToFile() {
 function exportData() {
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage,
+      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage, stairMin,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
       orderVer: 8,
@@ -909,6 +931,7 @@ function importData(file) {
     if (data.blockOrder) blockOrder = data.blockOrder;
     if (data.restSec) restSec = data.restSec;
     if (data.progStage) progStage = data.progStage;
+    if (STAIR_PLANS[data.stairMin]) stairMin = data.stairMin;
     if (data.histTs) histTs = data.histTs;
       stampSetUpDates(data);
       if (data.weightInputs) {
@@ -973,7 +996,7 @@ function exportHistoryToCsv() {
         });
       }
       if (rec.runDone) {
-        rows.push([dStr, dayLabel, '트레드밀 러닝', '', 'O', '', '', 'O', '']);
+        rows.push([dStr, dayLabel, rec.stair ? '천국의 계단' : '트레드밀 러닝', rec.stair ? rec.stair + '분' : '', 'O', '', '', 'O', '']);
         wroteAny = true;
       }
       if (!wroteAny) {
@@ -1060,6 +1083,8 @@ function importCsvData(file) {
 
         if (title === '트레드밀 러닝' || runOk) {
           rec.runDone = true;
+          const _sm = parseInt(setLabel);
+          if (STAIR_PLANS[_sm]) rec.stair = _sm;
           continue;
         }
         if (!title || !done) continue;
@@ -1223,6 +1248,7 @@ async function githubAutoSync(silent) {
     if (data.blockOrder) blockOrder = data.blockOrder;
     if (data.restSec) restSec = data.restSec;
     if (data.progStage) progStage = data.progStage;
+    if (STAIR_PLANS[data.stairMin]) stairMin = data.stairMin;
     if (data.histTs) histTs = data.histTs;
       stampSetUpDates(data);
       if (data.weightInputs) {
@@ -1264,18 +1290,21 @@ function _normW(w) {
   });
   return out;
 }
-function _auxOf(w, n, o, l, r, p) {
+function _auxOf(w, n, o, l, r, p, st) {
   const j = {w: _normW(w), n: n || {}, o: o || {}};
   if (Array.isArray(l) && l.length) j.l = l;
   if (r && Object.keys(r).length) j.r = r;
   if (p && Object.keys(p).length) j.p = p;
+  if (st && st !== 35) j.st = st;
   return JSON.stringify(j);
 }
-function _auxSnapshot() { return _auxOf(weightInputs, exerciseNotes, blockOrder, noteLog, restSec, progStage); }
+function _auxSnapshot() { return _auxOf(weightInputs, exerciseNotes, blockOrder, noteLog, restSec, progStage, stairMin); }
 function _recSig(rec) {
   if (!rec) return '';
   const c = Object.keys(rec.checks || {}).filter(k => rec.checks[k]).sort();
-  return JSON.stringify({d: rec.dayKey || '', c, r: !!rec.runDone});
+  const o = {d: rec.dayKey || '', c, r: !!rec.runDone};
+  if (rec.runDone && rec.stair && rec.stair !== 35) o.m = rec.stair;
+  return JSON.stringify(o);
 }
 function trackChanges() {
   if (_applyingRemote) return;
@@ -1328,7 +1357,7 @@ function mergeRemote(remote) {
   const rCount = Object.keys(remote.weightInputs || {}).length;
   const lCount = Object.keys(weightInputs).length;
   if (rMod > _localMod || (rMod === _localMod && rCount > lCount)) {
-    if (_auxOf(remote.weightInputs, remote.exerciseNotes, remote.blockOrder, remote.noteLog, remote.restSec, remote.progStage) !== _auxSnapshot()) {
+    if (_auxOf(remote.weightInputs, remote.exerciseNotes, remote.blockOrder, remote.noteLog, remote.restSec, remote.progStage, remote.stairMin) !== _auxSnapshot()) {
       if (remote.weightInputs) {
         weightInputs = remote.weightInputs;
         Object.entries(weightInputs).forEach(([title, val]) => {
@@ -1341,6 +1370,7 @@ function mergeRemote(remote) {
       if (remote.blockOrder) blockOrder = remote.blockOrder;
       if (remote.restSec) restSec = remote.restSec;
       if (remote.progStage) progStage = remote.progStage;
+      if (STAIR_PLANS[remote.stairMin]) stairMin = remote.stairMin;
       changed = true;
     }
     _localMod = rMod;
@@ -1359,7 +1389,7 @@ function mergeRemote(remote) {
   Object.keys(workoutHistory).forEach(d => {
     if (!rh[d] || _recSig(rh[d]) !== _recSig(workoutHistory[d])) needPush = true;
   });
-  if (_auxOf(remote.weightInputs, remote.exerciseNotes, remote.blockOrder, remote.noteLog, remote.restSec, remote.progStage) !== _auxSnapshot()) needPush = true;
+  if (_auxOf(remote.weightInputs, remote.exerciseNotes, remote.blockOrder, remote.noteLog, remote.restSec, remote.progStage, remote.stairMin) !== _auxSnapshot()) needPush = true;
   return {changed, needPush};
 }
 function _ghHeaders(cfg, json) {
@@ -1395,7 +1425,7 @@ async function _fetchLatestBackup(cfg) {
 }
 async function _pushBackup(cfg) {
   const data = {
-    checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage,
+    checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage, stairMin,
     localMod: _localMod,
     activeDay, saveDate: TODAY,
     history: workoutHistory,
@@ -1477,7 +1507,7 @@ async function _githubBackupLegacy() {
   showToast('🐙 GitHub 업로드 중...', 30000);
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage,
+      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage, stairMin,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
       orderVer: 8,
@@ -1522,6 +1552,7 @@ function snapshotToday() {
     dayKey:  activeDay,
     checks:  JSON.parse(JSON.stringify(checks[activeDay] || {})),
     runDone: runDone[activeDay] || false,
+    stair:   curStair(),
     weights: weightsForSnapshot(targetDate, activeDay),
   };
   saveToStorage();
@@ -1550,6 +1581,7 @@ function loadFromStorage() {
     if (data.blockOrder) blockOrder = data.blockOrder;
     if (data.restSec) restSec = data.restSec;
     if (data.progStage) progStage = data.progStage;
+    if (STAIR_PLANS[data.stairMin]) stairMin = data.stairMin;
     if (data.histTs) histTs = data.histTs;
       stampSetUpDates(data);
       if (data.weightInputs) {
@@ -2249,11 +2281,12 @@ function buildRunningBlock(b, bi) {
   wrap.className = 'run-block';
   wrap.style.background = 'rgba(34,197,94,0.06)';
   wrap.style.border = runDone[activeDay] ? '1px solid rgba(34,197,94,0.5)' : '1px solid rgba(34,197,94,0.25)';
-  const phasesHTML = b.phases.map((p, i) => {
+  const sm = curStair(), plan = STAIR_PLANS[sm], phases = plan.phases || b.phases;
+  const phasesHTML = phases.map((p, i) => {
     const g = RPE_GUIDE.find(r => r.rpe === p.rpe) || RPE_GUIDE[0];
-    return `<div class="run-phase-row" style="${i < b.phases.length-1 ? 'margin-bottom:7px' : ''}"><div class="run-phase-time">${p.phase}</div><div class="run-phase-bar" style="background:${g.color}18;border:1px solid ${g.color}33"><span style="font-weight:800;color:${g.color};font-size:12px">${p.pace}${p.unit || ' km/h'}</span><span style="font-size:10px;color:#64748b">${p.label}</span></div>${rpeBadge(p.rpe)}</div>`;
+    return `<div class="run-phase-row" style="${i < phases.length-1 ? 'margin-bottom:7px' : ''}"><div class="run-phase-time">${p.phase}</div><div class="run-phase-bar" style="background:${g.color}18;border:1px solid ${g.color}33"><span style="font-weight:800;color:${g.color};font-size:12px">${p.pace}${p.unit || ' km/h'}</span><span style="font-size:10px;color:#64748b">${p.label}</span></div>${rpeBadge(p.rpe)}</div>`;
   }).join('');
-  wrap.innerHTML = `<div class="run-hdr" style="border-bottom:1px solid rgba(34,197,94,0.12)"><div style="display:flex;align-items:center;gap:9px"><div class="run-icon-wrap" style="background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3)">🏃</div><div><div class="run-title">${b.title}</div><div class="run-tag">${b.tag}</div></div></div><button class="run-done-btn" style="background:${runDone[activeDay]?'#22c55e':'rgba(34,197,94,0.15)'};border:1px solid rgba(34,197,94,0.4);color:${runDone[activeDay]?'#fff':'#4ade80'}" onclick="toggleRunDone(${bi})">${runDone[activeDay]?'✓ 완료':'완료'}</button></div><div class="run-body">${phasesHTML}<span class="run-kcal">🔥 ${b.kcal}</span><div class="run-tip">💡 ${b.tip}</div></div>`;
+  wrap.innerHTML = `<div class="run-hdr" style="border-bottom:1px solid rgba(34,197,94,0.12)"><div style="display:flex;align-items:center;gap:9px"><div class="run-icon-wrap" style="background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3)">🏃</div><div><div class="run-title">${b.title}</div><div class="run-tag">${b.tag.replace(/\d+분/, sm + '분')}</div></div></div><button class="run-done-btn" style="background:${runDone[activeDay]?'#22c55e':'rgba(34,197,94,0.15)'};border:1px solid rgba(34,197,94,0.4);color:${runDone[activeDay]?'#fff':'#4ade80'}" onclick="toggleRunDone(${bi})">${runDone[activeDay]?'✓ 완료':'완료'}</button></div><div class="run-body"><div class="stair-sel"><button data-action="stair-prev" aria-label="이전 시간">◀</button><div><b>${sm}분</b><span>${STAIR_ORDER.map(v => v === sm ? '●' : '○').join(' ')}</span></div><button data-action="stair-next" aria-label="다음 시간">▶</button></div>${phasesHTML}<span class="run-kcal">🔥 ${plan.kcal || b.kcal}</span><div class="run-tip">💡 ${b.tip}</div></div>`;
   return wrap;
 }
 function toggleRunDone(bi) { runDone[activeDay] = !runDone[activeDay]; saveToStorage(); renderDay(); }
@@ -2641,7 +2674,7 @@ function renderDay() {
   if (dayHdr)  dayHdr.classList.remove('hidden');
   if (rpeBtn)  rpeBtn.classList.remove('hidden');
 
-  document.getElementById('order-note').textContent = '📐 ' + day.orderNote;
+  document.getElementById('order-note').textContent = '📐 ' + day.orderNote.replace('천국의 계단 35분', '천국의 계단 ' + curStair() + '분');
 
   const hdr = document.getElementById('day-hdr');
   hdr.style.background = day.accent + '10';
@@ -2688,7 +2721,7 @@ function renderDay() {
   }
 
   document.getElementById('cooldown-text').textContent = day.cooldown;
-  document.getElementById('total-time').textContent = '⏱ ' + day.totalTime;
+  document.getElementById('total-time').textContent = '⏱ ' + day.totalTime.replace(/\d+/, v => v - (35 - curStair()));
   document.getElementById('total-time').style.color = day.accent;
   updateProgress();
 }
@@ -3476,8 +3509,8 @@ function buildCalDetail(dStr) {
   // 러닝
   if (rec.runDone) {
     blocks += `<div class="cal-record-block">
-      <div class="cal-record-name">🏃 트레드밀 러닝</div>
-      <div class="cal-record-meta"><span class="cal-record-run">✓ 완료 (30분)</span></div>
+      <div class="cal-record-name">${rec.stair ? '🪜 천국의 계단' : '🏃 트레드밀 러닝'}</div>
+      <div class="cal-record-meta"><span class="cal-record-run">✓ 완료 (${rec.stair || 30}분)</span></div>
     </div>`;
   }
   // 각 운동
@@ -3548,6 +3581,7 @@ function deleteHistoryRecord(dStr) {
 // ── 수정 모드 진입/해제 ──────────────────────────────────
 function enterEditMode(dStr) {
   editDate = dStr;
+  editStair = (workoutHistory[dStr] && workoutHistory[dStr].stair) || 35;
   // 해당 날짜의 기존 기록 불러와서 checks/runDone 세팅
   const rec = workoutHistory[dStr];
   if (rec) {
@@ -3576,6 +3610,7 @@ function enterEditMode(dStr) {
 
 function exitEditMode() {
   editDate = null;
+  editStair = null;
   const banner = document.getElementById('edit-banner');
   if (banner) banner.classList.add('hidden');
   renderDay();
@@ -3817,6 +3852,9 @@ document.addEventListener('click', function(e) {
     saveExerciseNoteNow(calAction.dataset.noteTitle, calAction.closest('.note-wrap'));
     return;
   }
+
+  if (action === 'stair-prev') { moveStair(-1); return; }
+  if (action === 'stair-next') { moveStair(1);  return; }
 
   // ── 단계별 증량 ─────────────────────────────────────────
   if (action.startsWith('prog-')) {
