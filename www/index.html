@@ -96,6 +96,11 @@ html[data-theme="light"] img{filter:invert(1) hue-rotate(180deg)}
 .run-tag{font-size:11px;color:#374151;margin-top:2px}
 .run-done-btn{font-size:10px;border-radius:8px;padding:5px 10px;font-weight:800;transition:all .2s}
 .run-body{padding:12px 14px}
+.stair-sel{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.stair-sel button{width:56px;height:44px;border-radius:10px;border:1px solid rgba(34,197,94,.4);background:rgba(34,197,94,.12);color:#4ade80;font-size:16px;cursor:pointer}
+.stair-sel div{text-align:center}
+.stair-sel b{display:block;font-size:20px;color:#4ade80}
+.stair-sel span{font-size:10px;color:#4ade80;letter-spacing:2px}
 .run-phase-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
 .run-phase-time{width:62px;font-size:10px;color:#64748b;font-weight:700;flex-shrink:0}
 .run-phase-bar{flex:1;height:24px;border-radius:6px;display:flex;align-items:center;padding:0 9px;gap:6px}
@@ -151,10 +156,35 @@ html[data-theme="light"] img{filter:invert(1) hue-rotate(180deg)}
 .set-table .setup-chip{padding:3px 7px}
 .set-table .setup-input{width:40px}
 .set-table .sw{gap:3px}
+.set-table .setup-chip{min-height:30px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.set-table .setup-input{height:30px}
 .cb-wrap{display:inline-flex;align-items:center;gap:6px}
 .cb-box{width:16px;height:16px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;transition:all .15s}
 .set-reps{font-weight:700;white-space:nowrap;font-size:18px}
 .set-reps.long{font-size:15px;white-space:normal;word-break:keep-all;line-height:1.15;letter-spacing:-.3px}
+.set-kg{font-size:12px;font-weight:800;color:#94a3b8;letter-spacing:0;line-height:1.2}
+.set-kg.up{color:#fbbf24}
+.pg{margin:8px 12px 6px;padding:10px;border-radius:10px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.28)}
+.pg-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pg-h{font-size:12px;font-weight:800;color:#7dd3fc}
+.pg-steps{display:flex;gap:4px}
+.pg-st{min-width:36px;height:32px;padding:0 6px;border-radius:8px;border:1px solid rgba(125,211,252,.3);background:transparent;color:#94a3b8;font-size:13px;font-weight:800;cursor:pointer}
+.pg-st.on{background:#38bdf8;border-color:#38bdf8;color:#04202e}
+.pg-now{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#e2e8f0}
+.pg-dots{font-size:12px;font-weight:700;color:#7dd3fc;white-space:nowrap}
+.pg-inc{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#94a3b8}
+.pg-inc .pg-st{min-width:54px}
+.pg-q{margin-top:8px;font-size:13px;color:#cbd5e1;word-break:keep-all}
+.pg-ans{display:flex;gap:8px;margin-top:6px}
+.pg-b,.pg-up{flex:1;min-height:42px;border-radius:9px;font-size:14px;font-weight:800;cursor:pointer;background:transparent}
+.pg-b.ok{border:1px solid rgba(34,197,94,.45);color:#4ade80}
+.pg-b.ok.on{background:#22c55e;color:#04210f}
+.pg-b.no{border:1px solid rgba(148,163,184,.4);color:#94a3b8}
+.pg-b.no.on{background:#64748b;color:#fff}
+.pg-up{width:100%;margin-top:8px;border:1px solid #fbbf24;background:rgba(251,191,36,.14);color:#fbbf24}
+.pg-tip{margin-top:7px;font-size:12px;line-height:1.45;color:#94a3b8;word-break:keep-all}
+.pg-tip.up{color:#4ade80;font-weight:700}
+.pg-tip.warn{color:#fbbf24}
 .set-reps.checked{color:#64748b;text-decoration:line-through}
 .set-note{color:#64748b;font-size:10px;line-height:1.35;word-break:keep-all}
 .ex-tip{margin:8px 11px 0;border-radius:0 6px 6px 0;background:rgba(255,255,255,0.03);padding:6px 10px;font-size:11px;color:#94a3b8;border-left-width:3px;border-left-style:solid}
@@ -505,9 +535,9 @@ html[data-theme="light"] img{filter:invert(1) hue-rotate(180deg)}
   <div class="total-time" id="total-time"></div>
   <div class="rules">
     <div class="rules-title">📌 운영 원칙</div>
-    <div class="rule-item">1. 근력 운동 먼저 → 마무리로 러닝 30분 (유산소는 항상 마지막)</div>
+    <div class="rule-item">1. 근력 운동 먼저 → 마무리로 천국의 계단 (유산소는 항상 마지막)</div>
     <div class="rule-item">2. A형·B형은 주 2일, 가형·나형·다형은 주 3일 로테이션</div>
-    <div class="rule-item">3. 4세트 기준 → 세트마다 반복수 감소, RPE 9 세트 2주 연속 성공 시 무게 증량</div>
+    <div class="rule-item">3. 머신·케이블(A·B형) → 📈 증량 단계대로, 모든 세트 목표 횟수를 2회 연속 채우면 다음 단계 / 아령 → RPE 9 세트 2주 연속 성공 시 증량 / C형은 증량 없음</div>
     <div class="rule-item">4. 같은 근육 부위 연속 2일 운동 금지, 최소 1일 휴식 권장</div>
     <div class="rule-item">5. WU(워밍업 세트)는 증량 기준 제외</div>
     <div class="rule-item">6. 운동 후 30분 내 단백질 섭취 (일 목표: 체중×1.6 g)</div>
@@ -569,6 +599,24 @@ let rpeOpen       = false;
 let weightInputs  = {};
 let exerciseNotes = {};
 let restSec = {};    // 운동별 휴식 초 {운동명: 초(0=끔)} — 없으면 루틴 기본값
+let progStage = {};  // 단계별 증량 {운동명: {s:단계('1'~'4b'), r:{날짜:{o:달성 1/0, k:기준 무게}}}} — 없으면 지난 기록으로 추정
+// 천국의 계단 시간(분): 35·25·20 중 선택, 다음 운동에도 유지. 35분 구간은 루틴 데이터 그대로 사용
+let stairMin = 35;
+let editStair = null;   // 지난 날짜 수정 중에는 그날의 시간
+const STAIR_ORDER = [35, 25, 20];
+const _stairP = (phase, pace, rpe, label) => ({phase, pace, unit: ' 레벨', rpe, label});
+const STAIR_PLANS = {
+  35: {},
+  25: {kcal: '약 210~250 kcal', phases: [_stairP('0~5분','3',5,'웜업'), _stairP('5~12분','6',7,'본운동 1세트'), _stairP('12~15분','4',6,'쿨다운 1세트'), _stairP('15~22분','6',7,'본운동 2세트'), _stairP('22~25분','4',6,'쿨다운 2세트')]},
+  20: {kcal: '약 170~200 kcal', phases: [_stairP('0~5분','3',5,'웜업'), _stairP('5~15분','6',7,'본운동'), _stairP('15~20분','4',6,'쿨다운')]},
+};
+function curStair() { return editStair || stairMin; }
+function moveStair(dir) {
+  const n = STAIR_ORDER.length, v = STAIR_ORDER[(STAIR_ORDER.indexOf(curStair()) + dir + n) % n];
+  if (editStair) editStair = v; else stairMin = v;
+  saveToStorage();
+  renderDay();
+}
 function restFor(b) {
   const v = b && restSec[b.title];
   if (v == null) return (b && b.rest) || '—';
@@ -749,6 +797,18 @@ function migrateOrderV7(data) {
 }
 
 // ── localStorage 저장/불러오기 ───────────────────────────
+// 휴식 기본값 변경(2027-01): 저장값이 예전 기본값과 같으면 지워 새 기본값을 따르게 함. 직접 바꾼 값은 유지
+const REST_V7_DEFAULT = {
+  '체스트 프레스 머신': 90, '숄더 프레스 머신': 90, '하이 풀리 (와이드 그립)': 90, '아령 — 원암 벤트오버 로우': 90,
+  '케이블 크로스오버': 90, '케이블 트라이셉스 푸시다운': 40, '케이블 바이셉스 컬': 30, '케이블 페이스풀': 30,
+};
+function migrateRestV8(data) {
+  if (!data || data.orderVer >= 8) return data;
+  Object.entries(REST_V7_DEFAULT).forEach(([t, v]) => { if (data.restSec && data.restSec[t] === v) delete data.restSec[t]; });
+  data.orderVer = 8;
+  return data;
+}
+
 function syncTodayHistoryWeights() {
   try {
     const d = editDate || TODAY;
@@ -761,10 +821,10 @@ function saveToStorage() {
   try { trackChanges(); } catch(_) {}
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec,
+      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage, stairMin,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
-      orderVer: 7,
+      orderVer: 8,
     };
     // 1. 파일 내 gym-data 태그 업데이트 (메모리)
     const tag = document.getElementById('gym-data');
@@ -778,10 +838,10 @@ function saveToStorage() {
 function saveToFile() {
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec,
+      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage, stairMin,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
-      orderVer: 7,
+      orderVer: 8,
     };
     // gym-data 태그에 최신 데이터 삽입
     const html = document.documentElement.outerHTML
@@ -842,10 +902,10 @@ function saveToFile() {
 function exportData() {
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec,
+      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage, stairMin,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
-      orderVer: 7,
+      orderVer: 8,
       exportedAt: new Date().toISOString(),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
@@ -864,12 +924,14 @@ function importData(file) {
   reader.onload = function(evt) {
     try {
       const data = JSON.parse(evt.target.result);
-      migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data); migrateOrderV6(data); migrateOrderV7(data);
+      migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data); migrateOrderV6(data); migrateOrderV7(data); migrateRestV8(data);
       showModal('기록을 가져올까요?\n현재 화면의 기록을 덮어씁니다.', '가져오기', 'blue', () => {
         if (data.exerciseNotes) exerciseNotes = data.exerciseNotes;
     if (Array.isArray(data.noteLog)) noteLog = data.noteLog;
     if (data.blockOrder) blockOrder = data.blockOrder;
     if (data.restSec) restSec = data.restSec;
+    if (data.progStage) progStage = data.progStage;
+    if (STAIR_PLANS[data.stairMin]) stairMin = data.stairMin;
     if (data.histTs) histTs = data.histTs;
       stampSetUpDates(data);
       if (data.weightInputs) {
@@ -934,7 +996,7 @@ function exportHistoryToCsv() {
         });
       }
       if (rec.runDone) {
-        rows.push([dStr, dayLabel, '트레드밀 러닝', '', 'O', '', '', 'O', '']);
+        rows.push([dStr, dayLabel, rec.stair ? '천국의 계단' : '트레드밀 러닝', rec.stair ? rec.stair + '분' : '', 'O', '', '', 'O', '']);
         wroteAny = true;
       }
       if (!wroteAny) {
@@ -1021,6 +1083,8 @@ function importCsvData(file) {
 
         if (title === '트레드밀 러닝' || runOk) {
           rec.runDone = true;
+          const _sm = parseInt(setLabel);
+          if (STAIR_PLANS[_sm]) rec.stair = _sm;
           continue;
         }
         if (!title || !done) continue;
@@ -1178,11 +1242,13 @@ async function githubAutoSync(silent) {
     }
 
     // 데이터 반영
-    migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data); migrateOrderV6(data); migrateOrderV7(data);
+    migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data); migrateOrderV6(data); migrateOrderV7(data); migrateRestV8(data);
     if (data.exerciseNotes) exerciseNotes = data.exerciseNotes;
     if (Array.isArray(data.noteLog)) noteLog = data.noteLog;
     if (data.blockOrder) blockOrder = data.blockOrder;
     if (data.restSec) restSec = data.restSec;
+    if (data.progStage) progStage = data.progStage;
+    if (STAIR_PLANS[data.stairMin]) stairMin = data.stairMin;
     if (data.histTs) histTs = data.histTs;
       stampSetUpDates(data);
       if (data.weightInputs) {
@@ -1224,17 +1290,21 @@ function _normW(w) {
   });
   return out;
 }
-function _auxOf(w, n, o, l, r) {
+function _auxOf(w, n, o, l, r, p, st) {
   const j = {w: _normW(w), n: n || {}, o: o || {}};
   if (Array.isArray(l) && l.length) j.l = l;
   if (r && Object.keys(r).length) j.r = r;
+  if (p && Object.keys(p).length) j.p = p;
+  if (st && st !== 35) j.st = st;
   return JSON.stringify(j);
 }
-function _auxSnapshot() { return _auxOf(weightInputs, exerciseNotes, blockOrder, noteLog, restSec); }
+function _auxSnapshot() { return _auxOf(weightInputs, exerciseNotes, blockOrder, noteLog, restSec, progStage, stairMin); }
 function _recSig(rec) {
   if (!rec) return '';
   const c = Object.keys(rec.checks || {}).filter(k => rec.checks[k]).sort();
-  return JSON.stringify({d: rec.dayKey || '', c, r: !!rec.runDone});
+  const o = {d: rec.dayKey || '', c, r: !!rec.runDone};
+  if (rec.runDone && rec.stair && rec.stair !== 35) o.m = rec.stair;
+  return JSON.stringify(o);
 }
 function trackChanges() {
   if (_applyingRemote) return;
@@ -1268,7 +1338,7 @@ function _checkedCount(rec) {
 }
 // 원격 데이터를 로컬에 병합. 반환: {changed(로컬 변경 여부), needPush(원격에 없는 로컬 변경 존재)}
 function mergeRemote(remote) {
-  migrateOrderV2(remote); migrateOrderV3(remote); migrateOrderV4(remote); migrateOrderV5(remote); migrateOrderV6(remote); migrateOrderV7(remote);
+  migrateOrderV2(remote); migrateOrderV3(remote); migrateOrderV4(remote); migrateOrderV5(remote); migrateOrderV6(remote); migrateOrderV7(remote); migrateRestV8(remote);
   stampSetUpDates(remote);
   if (_sigs === null) trackChanges();
   let changed = false, takenToday = false;
@@ -1287,7 +1357,7 @@ function mergeRemote(remote) {
   const rCount = Object.keys(remote.weightInputs || {}).length;
   const lCount = Object.keys(weightInputs).length;
   if (rMod > _localMod || (rMod === _localMod && rCount > lCount)) {
-    if (_auxOf(remote.weightInputs, remote.exerciseNotes, remote.blockOrder, remote.noteLog, remote.restSec) !== _auxSnapshot()) {
+    if (_auxOf(remote.weightInputs, remote.exerciseNotes, remote.blockOrder, remote.noteLog, remote.restSec, remote.progStage, remote.stairMin) !== _auxSnapshot()) {
       if (remote.weightInputs) {
         weightInputs = remote.weightInputs;
         Object.entries(weightInputs).forEach(([title, val]) => {
@@ -1299,6 +1369,8 @@ function mergeRemote(remote) {
       if (Array.isArray(remote.noteLog)) noteLog = remote.noteLog;
       if (remote.blockOrder) blockOrder = remote.blockOrder;
       if (remote.restSec) restSec = remote.restSec;
+      if (remote.progStage) progStage = remote.progStage;
+      if (STAIR_PLANS[remote.stairMin]) stairMin = remote.stairMin;
       changed = true;
     }
     _localMod = rMod;
@@ -1317,7 +1389,7 @@ function mergeRemote(remote) {
   Object.keys(workoutHistory).forEach(d => {
     if (!rh[d] || _recSig(rh[d]) !== _recSig(workoutHistory[d])) needPush = true;
   });
-  if (_auxOf(remote.weightInputs, remote.exerciseNotes, remote.blockOrder, remote.noteLog, remote.restSec) !== _auxSnapshot()) needPush = true;
+  if (_auxOf(remote.weightInputs, remote.exerciseNotes, remote.blockOrder, remote.noteLog, remote.restSec, remote.progStage, remote.stairMin) !== _auxSnapshot()) needPush = true;
   return {changed, needPush};
 }
 function _ghHeaders(cfg, json) {
@@ -1353,11 +1425,11 @@ async function _fetchLatestBackup(cfg) {
 }
 async function _pushBackup(cfg) {
   const data = {
-    checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec,
+    checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage, stairMin,
     localMod: _localMod,
     activeDay, saveDate: TODAY,
     history: workoutHistory,
-    orderVer: 7,
+    orderVer: 8,
     exportedAt: new Date().toISOString(),
   };
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2))));
@@ -1435,10 +1507,10 @@ async function _githubBackupLegacy() {
   showToast('🐙 GitHub 업로드 중...', 30000);
   try {
     const data = {
-      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec,
+      checks, runDone, weightInputs, exerciseNotes, noteLog, blockOrder, histTs, restSec, progStage, stairMin,
       activeDay, saveDate: TODAY,
       history: workoutHistory,
-      orderVer: 7,
+      orderVer: 8,
       exportedAt: new Date().toISOString(),
     };
     const json     = JSON.stringify(data, null, 2);
@@ -1480,7 +1552,8 @@ function snapshotToday() {
     dayKey:  activeDay,
     checks:  JSON.parse(JSON.stringify(checks[activeDay] || {})),
     runDone: runDone[activeDay] || false,
-    weights: weightsForSnapshot(targetDate),
+    stair:   curStair(),
+    weights: weightsForSnapshot(targetDate, activeDay),
   };
   saveToStorage();
 }
@@ -1501,12 +1574,14 @@ function loadFromStorage() {
     }
 
     if (data) {
-      migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data); migrateOrderV6(data); migrateOrderV7(data);
+      migrateOrderV2(data); migrateOrderV3(data); migrateOrderV4(data); migrateOrderV5(data); migrateOrderV6(data); migrateOrderV7(data); migrateRestV8(data);
       // 무게 복원 (날짜 무관)
       if (data.exerciseNotes) exerciseNotes = data.exerciseNotes;
     if (Array.isArray(data.noteLog)) noteLog = data.noteLog;
     if (data.blockOrder) blockOrder = data.blockOrder;
     if (data.restSec) restSec = data.restSec;
+    if (data.progStage) progStage = data.progStage;
+    if (STAIR_PLANS[data.stairMin]) stairMin = data.stairMin;
     if (data.histTs) histTs = data.histTs;
       stampSetUpDates(data);
       if (data.weightInputs) {
@@ -1651,22 +1726,22 @@ const ROUTINE = {
         tip:'펙덱 플라이 반대 동작. 같은 머신에서 방향만 바꿔 바로 이어서.',rest:'45초'},
       {id:'C',title:'체스트 프레스 머신',tag:'③ 주동 복합 — 가슴 최대 동원',muscle:'대흉근',equip:'머신',
         sets:[{set:'1',reps:'12회',rpe:7,note:'패턴 익히기'},{set:'2',reps:'10회',rpe:8,note:'무게 증가'},{set:'3',reps:'8회',rpe:8,note:'고중량 집중'},{set:'4',reps:'8회',rpe:9,note:'가슴 최대 자극'}],
-        tip:'내릴 때 3초 버티기. 세트마다 반복 줄이며 중량 올리기.',rest:'90초'},
+        tip:'내릴 때 3초 버티기. 무게·횟수는 📈 증량 단계의 목표대로.',rest:'60초',restBy:[60,60,90,90]},
       {id:'D',title:'하이 풀리 (와이드 그립)',tag:'④ 주동 복합 — 광배근 폭 (케이블①)',muscle:'광배근',equip:'케이블',cutTag:'여기까지 4~7개',
         sets:[{set:'1',reps:'12회',rpe:7,note:'와이드 그립, 가슴으로 당기기'},{set:'2',reps:'10회',rpe:8,note:'수축 시 팔꿈치 옆구리'},{set:'3',reps:'8회',rpe:8,note:'올라갈 때 충분히 늘이기'},{set:'4',reps:'8회',rpe:9,note:'광배근 고중량'}],
-        tip:'와이드 그립 고정. 케이블 스테이션 연속 사용.',rest:'90초'},
+        tip:'와이드 그립 고정. 케이블 스테이션 연속 사용.',rest:'60초',restBy:[60,60,90,90]},
       {id:'E',title:'케이블 트라이셉스 푸시다운',tag:'⑤ 주동 — 삼두근 전체',muscle:'삼두근',equip:'케이블',
         sets:[{set:'1',reps:'12회',rpe:7,note:'팔꿈치 고정 워밍업'},{set:'2',reps:'10회',rpe:8,note:'완전 신전 1초'},{set:'3',reps:'8회',rpe:9,note:'로프 끝에서 벌리기'}],
-        tip:'팔 부피의 2/3 삼두. 팔꿈치 몸통에 고정.',rest:'40초'},
+        tip:'팔 부피의 2/3 삼두. 팔꿈치 몸통에 고정.',rest:'45초'},
       {id:'F',title:'케이블 바이셉스 컬',tag:'⑥ 주동 — 이두근 기본 그립',muscle:'이두근',equip:'케이블',
         sets:[{set:'1',reps:'12회',rpe:7,note:'낮은 풀리, 워밍업'},{set:'2',reps:'10회',rpe:8,note:'최상단 1초'},{set:'3',reps:'8회',rpe:9,note:'내릴 때 3초 이완'}],
-        tip:'고반복→고중량. 이두 기본 그립.',rest:'30초'},
+        tip:'고반복→고중량. 이두 기본 그립.',rest:'45초'},
       {id:'G',title:'케이블 페이스풀',tag:'⑦ 자세 교정 — 승모근 중/하부·후면삼각근',muscle:'승모근',equip:'케이블',
         sets:[{set:'1',reps:'15회',rpe:7,note:'로프 잡고 얼굴 쪽으로 당기기'},{set:'2',reps:'12회',rpe:8,note:'팔꿈치 높게, 날개뼈 모으기'},{set:'3',reps:'10회',rpe:8,note:'수축 끝 1초 정지'}],
-        tip:'거북목·라운드숄더 교정에 효과적. 팔꿈치를 어깨보다 높게 유지.',rest:'30초'},
+        tip:'거북목·라운드숄더 교정에 효과적. 팔꿈치를 어깨보다 높게 유지.',rest:'45초'},
       {id:'H',title:'숄더 프레스 머신',tag:'⑧ 주동 복합 — 전면·중간 삼각근',muscle:'삼각근',equip:'머신',cutTag:'여기까지 8개',
         sets:[{set:'1',reps:'12회',rpe:7,note:'팔꿈치 90도에서 밀기'},{set:'2',reps:'10회',rpe:8,note:'완전 신전 1초'},{set:'3',reps:'8회',rpe:8,note:'으쓱 금지'},{set:'4',reps:'8회',rpe:9,note:'어깨 고중량 마무리'}],
-        tip:'등 운동 후라 어깨 피로 주의. 세트마다 반복 줄이며 중량 올리기.',rest:'90초'},
+        tip:'등 운동 후라 어깨 피로 주의. 무게·횟수는 📈 증량 단계의 목표대로.',rest:'60초',restBy:[60,60,90,90]},
       {id:'I',title:'아령 — 인클라인 덤벨 프레스',tag:'⑨ 상부 흉근 — 각도 변화',muscle:'대흉근',equip:'아령',cutTag:'여기까지 9개 (풀)',
         sets:[{set:'1',reps:'12회',rpe:7,note:'45도, 상부 가슴 자극'},{set:'2',reps:'10회',rpe:8,note:'팔꿈치 바깥 45도'},{set:'3',reps:'8회',rpe:9,note:'정점에서 모아주기'}],
         tip:'상부 흉근 특화. 팔꿈치 바깥 45도 유지.',rest:'60초'},
@@ -1693,22 +1768,22 @@ const ROUTINE = {
         tip:'펙덱 플라이 반대 동작. 같은 머신에서 방향만 바꿔 바로 이어서.',rest:'45초'},
       {id:'C',title:'하이 풀리 (와이드 그립)',tag:'③ 주동 복합 — 광배근 폭 (케이블①)',muscle:'광배근',equip:'케이블',cutTag:'여기까지 3~7개',
         sets:[{set:'1',reps:'12회',rpe:7,note:'와이드 그립, 가슴으로 당기기'},{set:'2',reps:'10회',rpe:8,note:'수축 시 팔꿈치 옆구리'},{set:'3',reps:'8회',rpe:8,note:'올라갈 때 충분히 늘이기'},{set:'4',reps:'8회',rpe:9,note:'광배근 고중량'}],
-        tip:'와이드 그립 고정. 케이블 스테이션 연속 사용.',rest:'90초'},
+        tip:'와이드 그립 고정. 케이블 스테이션 연속 사용.',rest:'60초',restBy:[60,60,90,90]},
       {id:'D',title:'케이블 크로스오버',tag:'④ 고립 — 대흉근 하부·중앙 (케이블②)',muscle:'대흉근',equip:'케이블',
         sets:[{set:'1',reps:'12회',rpe:7,note:'풀리 높게 → 아래로 모으기'},{set:'2',reps:'10회',rpe:8,note:'교차 시 수축 1초'},{set:'3',reps:'8회',rpe:8,note:'가슴 중앙 집중'},{set:'4',reps:'8회',rpe:9,note:'드롭셋 가능'}],
-        tip:'교차 후 1~2초 쥐어짜기. 세트마다 반복 줄이며 중량 올리기.',rest:'90초'},
+        tip:'교차 후 1~2초 쥐어짜기. 무게·횟수는 📈 증량 단계의 목표대로.',rest:'60초'},
       {id:'E',title:'케이블 페이스풀',tag:'⑤ 자세 교정 — 승모근 중/하부·후면삼각근',muscle:'승모근',equip:'케이블',
         sets:[{set:'1',reps:'15회',rpe:7,note:'로프 잡고 얼굴 쪽으로 당기기'},{set:'2',reps:'12회',rpe:8,note:'팔꿈치 높게, 날개뼈 모으기'},{set:'3',reps:'10회',rpe:8,note:'수축 끝 1초 정지'}],
-        tip:'거북목·라운드숄더 교정에 효과적. 팔꿈치를 어깨보다 높게 유지.',rest:'30초'},
+        tip:'거북목·라운드숄더 교정에 효과적. 팔꿈치를 어깨보다 높게 유지.',rest:'45초'},
       {id:'F',title:'케이블 트라이셉스 푸시다운',tag:'⑥ 주동 — 삼두근 전체',muscle:'삼두근',equip:'케이블',
         sets:[{set:'1',reps:'12회',rpe:7,note:'팔꿈치 고정 워밍업'},{set:'2',reps:'10회',rpe:8,note:'완전 신전 1초'},{set:'3',reps:'8회',rpe:9,note:'로프 끝에서 벌리기'}],
-        tip:'팔 부피의 2/3 삼두. 팔꿈치 몸통에 고정.',rest:'40초'},
+        tip:'팔 부피의 2/3 삼두. 팔꿈치 몸통에 고정.',rest:'45초'},
       {id:'G',title:'케이블 바이셉스 컬',tag:'⑦ 주동 — 이두근 기본 그립',muscle:'이두근',equip:'케이블',
         sets:[{set:'1',reps:'12회',rpe:7,note:'낮은 풀리, 워밍업'},{set:'2',reps:'10회',rpe:8,note:'최상단 1초'},{set:'3',reps:'8회',rpe:9,note:'내릴 때 3초 이완'}],
-        tip:'고반복→고중량. 이두 기본 그립.',rest:'30초'},
+        tip:'고반복→고중량. 이두 기본 그립.',rest:'45초'},
       {id:'H',title:'아령 — 원암 벤트오버 로우',tag:'⑧ 보조 복합 — 등 두께',muscle:'등 중앙',equip:'아령',cutTag:'여기까지 8개',
         sets:[{set:'1',reps:'12회',rpe:7,note:'한쪽 손·무릎 벤치 지지'},{set:'2',reps:'10회',rpe:8,note:'팔꿈치 옆구리로'},{set:'3',reps:'8회',rpe:8,note:'수축 끝 1초'},{set:'4',reps:'8회',rpe:9,note:'등 두께 고중량'}],
-        tip:'원암 점진 중량. 좌우 번갈아 수행.',rest:'90초'},
+        tip:'원암 점진 중량. 좌우 번갈아 수행.',rest:'60초',restBy:[60,60,90,90]},
       {id:'I',title:'아령 — 사이드 레터럴 레이즈',tag:'⑨ 고립 — 측면 삼각근',muscle:'측면 삼각근',equip:'아령',cutTag:'여기까지 9개 (풀)',
         sets:[{set:'1',reps:'12회',rpe:7,note:'새끼손가락 살짝 올려'},{set:'2',reps:'10회',rpe:8,note:'어깨 높이 1초 정지'},{set:'3',reps:'8회',rpe:9,note:'천천히 내리며 버티기'}],
         tip:'어깨 고립은 고반복이 효과적. 승모근 개입 금지.',rest:'60초'},
@@ -1728,25 +1803,25 @@ const ROUTINE = {
     blocks:[
       {id:'A',title:'체스트 프레스 머신',tag:'① 주동 복합 — 가슴 최대 동원',muscle:'대흉근',equip:'머신',
         sets:[{set:'1',reps:'8회',rpe:7,note:'고중량 집중'},{set:'2',reps:'8회',rpe:8,note:'가슴 최대 자극'}],
-        tip:'내릴 때 3초 버티기. 세트마다 반복 줄이며 중량 올리기.',rest:'90초'},
+        tip:'내릴 때 3초 버티기. 세트마다 반복 줄이며 중량 올리기.',rest:'60초',restBy:[60,60,90,90]},
       {id:'B',title:'숄더 프레스 머신',tag:'② 주동 복합 — 전면·중간 삼각근',muscle:'삼각근',equip:'머신',
         sets:[{set:'1',reps:'8회',rpe:7,note:'으쓱 금지'},{set:'2',reps:'8회',rpe:8,note:'어깨 고중량 마무리'}],
-        tip:'등 운동 후라 어깨 피로 주의. 세트마다 반복 줄이며 중량 올리기.',rest:'90초'},
+        tip:'등 운동 후라 어깨 피로 주의. 세트마다 반복 줄이며 중량 올리기.',rest:'60초',restBy:[60,60,90,90]},
       {id:'C',title:'아령 — 인클라인 덤벨 프레스',tag:'③ 상부 흉근 — 각도 변화',muscle:'대흉근',equip:'아령',
         sets:[{set:'1',reps:'10회',rpe:7,note:'팔꿈치 바깥 45도'},{set:'2',reps:'8회',rpe:8,note:'정점에서 모아주기'}],
         tip:'상부 흉근 특화. 팔꿈치 바깥 45도 유지.',rest:'60초'},
       {id:'D',title:'아령 — 원암 벤트오버 로우',tag:'④ 보조 복합 — 등 두께',muscle:'등 중앙',equip:'아령',cutTag:'여기까지 4개',
         sets:[{set:'1',reps:'8회',rpe:7,note:'수축 끝 1초'},{set:'2',reps:'8회',rpe:8,note:'등 두께 고중량'}],
-        tip:'원암 점진 중량. 좌우 번갈아 수행.',rest:'90초'},
+        tip:'원암 점진 중량. 좌우 번갈아 수행.',rest:'60초',restBy:[60,60,90,90]},
       {id:'E',title:'아령 — 사이드 레터럴 레이즈',tag:'⑤ 고립 — 측면 삼각근',muscle:'측면 삼각근',equip:'아령',cutTag:'여기까지 5개',
         sets:[{set:'1',reps:'10회',rpe:7,note:'어깨 높이 1초 정지'},{set:'2',reps:'8회',rpe:8,note:'천천히 내리며 버티기'}],
         tip:'어깨 고립은 고반복이 효과적. 승모근 개입 금지.',rest:'60초'},
       {id:'F',title:'케이블 트라이셉스 푸시다운',tag:'⑥ 주동 — 삼두근 전체',muscle:'삼두근',equip:'케이블',cutTag:'여기까지 6~7개 (풀)',
         sets:[{set:'1',reps:'10회',rpe:7,note:'완전 신전 1초'},{set:'2',reps:'8회',rpe:8,note:'로프 끝에서 벌리기'}],
-        tip:'팔 부피의 2/3 삼두. 팔꿈치 몸통에 고정.',rest:'40초'},
+        tip:'팔 부피의 2/3 삼두. 팔꿈치 몸통에 고정.',rest:'45초'},
       {id:'G',title:'케이블 바이셉스 컬',tag:'⑦ 주동 — 이두근 기본 그립',muscle:'이두근',equip:'케이블',
         sets:[{set:'1',reps:'10회',rpe:7,note:'최상단 1초'},{set:'2',reps:'8회',rpe:8,note:'내릴 때 3초 이완'}],
-        tip:'고반복→고중량. 이두 기본 그립.',rest:'30초'},
+        tip:'고반복→고중량. 이두 기본 그립.',rest:'45초'},
       {id:'H',title:'벤치 크런치/레그레이즈',noWeight:true,tag:'⑧ 복근 — 상복부·하복부 (연속)',muscle:'복직근',equip:'벤치',
         sets:[{set:'1',reps:'20+30회',rpe:7,note:'크런치 20회 → 쉬지 않고 레그레이즈 30회'},{set:'2',reps:'20+30회',rpe:8,note:'크런치 수축 끝 1초 · 레그레이즈 바닥 직전 멈춤'},{set:'3',reps:'20+30회',rpe:8,note:'둘 다 반동 없이 천천히'}],
         tip:'크런치 20회 후 바로 레그레이즈 30회. 목에 힘 빼고, 허리가 벤치에서 뜨지 않게 복부에 힘 유지.',rest:'—'},
@@ -1777,7 +1852,198 @@ function muscleDot(muscle) {
 function curSetUpDate() { return editDate || TODAY; }
 function currentSetUp(title) {
   const w = weightInputs[title];
-  return (w && w.setUp && w.setUpDate === curSetUpDate()) ? w.setUp : {};
+  if (w && w.setUp && w.setUpDate === curSetUpDate()) return w.setUp;
+  const b = progBlock(activeDay, title);
+  return b ? progSetUpFor(b, curSetUpDate()) : {};
+}
+
+// ── 단계별 증량 (핀 머신·케이블 5kg 단위, A·B형만) ─────────────
+// 횟수 확장 → 마지막 세트만 증량 → 앞 세트로 확대 → 기준 무게를 올리고 1단계. 증량 폭은 종목별 2.5/5kg(기본 5)
+const PROG_NEED = 2, PROG_EXTRA_REST = 30, REST_UP_SEC = 120;
+const PROG_STEPS = {
+  3: [
+    {s:'1',  n:'1단계', t:'적응',       reps:['12회','10회','8회'],     up:[0,0,0]},
+    {s:'2',  n:'2단계', t:'횟수 확장',  reps:['15회','12회','10회'],    up:[0,0,0]},
+    {s:'3',  n:'3단계', t:'증량 맛보기', reps:['15회','12회','6~8회'],   up:[0,0,1]},
+    {s:'4',  n:'4단계', t:'증량 확장',  reps:['15회','8~10회','8회'],   up:[0,1,1]},
+  ],
+  4: [
+    {s:'1',  n:'1단계', t:'적응',       reps:['12회','10회','8회','8회'],      up:[0,0,0,0]},
+    {s:'2',  n:'2단계', t:'횟수 확장',  reps:['15회','12회','10회','10회'],    up:[0,0,0,0]},
+    {s:'3',  n:'3단계', t:'증량 맛보기', reps:['15회','12회','10회','6~8회'],   up:[0,0,0,1]},
+    {s:'4',  n:'4단계①', t:'3세트까지 확장', reps:['15회','12회','8~10회','8회'], up:[0,0,1,1]},
+    {s:'4b', n:'4단계②', t:'2세트까지 확장', reps:['15회','8~10회','8회','8회'],  up:[0,1,1,1]},
+  ],
+};
+// 단계별 증량 대상이면 루틴 블록, 아니면 null (C형·복근·아령 제외)
+function progBlock(dayKey, title) {
+  if (dayKey !== 'dayA' && dayKey !== 'dayB') return null;
+  const b = ROUTINE[dayKey].blocks.find(x => x.title === title);
+  return b && !b.noWeight && !b.isRunning && (b.equip === '머신' || b.equip === '케이블') && b.sets && PROG_STEPS[b.sets.length] ? b : null;
+}
+function isProgTitle(title) { return !!(progBlock('dayA', title) || progBlock('dayB', title)); }
+function progInc(title) { const p = progStage[title]; return p && p.i === 2.5 ? 2.5 : 5; }
+function progSteps(b) { return PROG_STEPS[b.sets.length]; }
+function progStepBy(b, key) { return progSteps(b).find(x => x.s === key) || null; }
+// 현재 단계. 아직 정한 적이 없으면 지난 A·B형 기록의 +kg 세트 수로 추정하고, 없으면 루틴 횟수에 맞는 단계
+function progCur(b) {
+  const p = progStage[b.title];
+  const own = p && progStepBy(b, p.s);
+  if (own) return own;
+  const steps = progSteps(b);
+  const dates = Object.keys(workoutHistory).filter(d => d < TODAY).sort().reverse();
+  for (const d of dates) {
+    const rec = workoutHistory[d];
+    const w = rec && rec.weights && rec.weights[b.title];
+    if (!w || !progBlock(rec.dayKey, b.title)) continue;
+    const bi = ROUTINE[rec.dayKey].blocks.findIndex(x => x.title === b.title);
+    if (!b.sets.some((_, si) => rec.checks && rec.checks[bi + '-' + si])) continue;
+    if (w.stg && progStepBy(b, w.stg)) return progStepBy(b, w.stg);
+    const n = (w.setUp && (!w.setUpDate || w.setUpDate === d)) ? Object.keys(w.setUp).length : 0;
+    if (n) return steps[Math.min(n + 1, steps.length - 1)];
+    break;
+  }
+  return b.sets[0].reps === '15회' ? steps[1] : steps[0];
+}
+// 지난 날짜를 수정할 때는 그날 저장된 단계를 사용
+function progStepOn(b, date) {
+  if (date !== TODAY) {
+    const rec = workoutHistory[date];
+    const w = rec && rec.weights && rec.weights[b.title];
+    if (w && w.stg && progStepBy(b, w.stg)) return progStepBy(b, w.stg);
+    if (w) return null;   // 단계 기능 이전 기록은 그대로 둠
+  }
+  return progCur(b);
+}
+function progSetUpFor(b, date) {
+  if (date !== TODAY) {
+    const rec = workoutHistory[date];
+    const w = rec && rec.weights && rec.weights[b.title];
+    if (w) return (w.setUp && (!w.setUpDate || w.setUpDate === date)) ? w.setUp : {};
+  }
+  const m = {};
+  progCur(b).up.forEach((u, si) => { if (u) m[si] = progInc(b.title); });
+  return m;
+}
+function baseKgOf(title) {
+  const w = weightInputs[title], rec = WEIGHT_RECORDS[title];
+  const kg = (w && w.kg != null) ? w.kg : (rec && rec.kg != null ? rec.kg : null);
+  return kg > 0 ? kg : null;
+}
+function isBothSide(title) {
+  const w = weightInputs[title], rec = WEIGHT_RECORDS[title];
+  return !!((rec && rec.bothSide) || (w && w.bothSide));
+}
+// 세트 목표 무게 글자 (무게를 아직 입력하지 않았으면 +kg만)
+function setKgText(title, si) {
+  const up = currentSetUp(title)[si] || 0, base = baseKgOf(title);
+  if (base == null) return up ? '+' + up + 'kg' : '';
+  return (isBothSide(title) ? '각 ' : '') + (base + up) + 'kg';
+}
+// 같은 기준 무게에서 연속 달성 횟수 (응답하지 않은 날은 건너뜀)
+function progStreak(b) {
+  const r = (progStage[b.title] || {}).r || {}, kg = baseKgOf(b.title);
+  let n = 0;
+  for (const d of Object.keys(r).sort().reverse()) {
+    if (!r[d].o || r[d].k !== kg) break;
+    n++;
+  }
+  return n;
+}
+function progAllDone(b) {
+  const bi = ROUTINE[activeDay].blocks.indexOf(b);
+  return b.sets.every((_, si) => checks[activeDay][bi + '-' + si]);
+}
+function progPanelHTML(b) {
+  const date = curSetUpDate(), cur = progStepOn(b, date);
+  if (!cur) return '';
+  const steps = progSteps(b), idx = steps.indexOf(cur), t = escHtml(b.title);
+  const editing = date !== TODAY, base = baseKgOf(b.title);
+  const live = progCur(b) === cur;
+  const res = ((progStage[b.title] || {}).r || {})[date];
+  const inc = progInc(b.title), streak = progStreak(b), next = steps[idx + 1];
+  const nextTxt = next ? next.n + '로 올리기' : (base != null ? '기준 무게 ' + (base + inc) + 'kg로 올리고 1단계 시작' : '');
+  let h = `<div class="pg" data-ptitle="${t}"><div class="pg-top"><span class="pg-h">📈 증량 단계</span><div class="pg-steps">` +
+    steps.map(x => `<button class="pg-st${x === cur ? ' on' : ''}" data-action="prog-step" data-step="${x.s}"${editing ? ' disabled' : ''} aria-label="${x.n}">${x.n.replace('단계', '')}</button>`).join('') +
+    `</div></div><div class="pg-now"><b>${cur.n} ${cur.t}</b>${live ? `<span class="pg-dots">연속 달성 ${Math.min(streak, PROG_NEED)}/${PROG_NEED}</span>` : ''}</div>`;
+  if (!editing) h += `<div class="pg-inc"><span>증량 폭</span>${[2.5, 5].map(v => `<button class="pg-st${v === inc ? ' on' : ''}" data-action="prog-inc" data-inc="${v}">${v}kg</button>`).join('')}</div>`;
+  if (live && !editing && streak >= PROG_NEED && !res && !progAllDone(b) && nextTxt) {
+    h += `<button class="pg-up" data-action="prog-up">⬆ ${nextTxt}</button>`;
+  } else if (live && (res || progAllDone(b))) {
+    const rg = cur.reps.find(x => x.includes('~'));
+    const range = rg ? ` (${rg} 세트는 ${rg.split('~')[1]}까지)` : '';
+    h += `<div class="pg-q">모든 세트 목표 횟수를 채웠나요?${range}</div><div class="pg-ans"><button class="pg-b ok${res && res.o ? ' on' : ''}" data-action="prog-res" data-ok="1">모두 달성</button><button class="pg-b no${res && !res.o ? ' on' : ''}" data-action="prog-res" data-ok="0">못 채움</button></div>`;
+    if (!editing && streak >= PROG_NEED && nextTxt) h += `<div class="pg-tip up">🎉 ${PROG_NEED}회 연속 달성! 다음 운동 때 '${nextTxt}' 버튼이 나옵니다.</div>`;
+  } else if (live && !editing) {
+    h += `<div class="pg-tip">세트를 모두 마치면 달성 여부를 묻습니다. ${PROG_NEED}회 연속 달성하면 다음 단계를 제안합니다.</div>`;
+  }
+  if (!editing) {
+    if (base == null) h += `<div class="pg-tip">아래에 무게를 저장하면 세트별 목표 무게가 나옵니다.</div>`;
+    if (cur.up.some(Boolean)) h += `<div class="pg-tip">${restFor(b) === '—' ? '' : `+${inc}kg 세트 전에는 ${restBefore(b, cur.up.indexOf(1))} 쉽니다. `}너무 무거우면 2단계로 돌아가 내릴 때 3초 버티기를 1~2주 하세요.</div>`;
+    else if (cur.s === '2' && base != null && inc / base >= 0.2) h += `<div class="pg-tip warn">다음 단계의 +${inc}kg은 지금 무게의 ${Math.round(inc / base * 100)}%라 큰 폭입니다. ${inc === 5 ? '증량 폭을 2.5kg로 낮추거나, ' : ''}내릴 때 3초 버티기를 1~2주 먼저 하세요.</div>`;
+  }
+  return h + '</div>';
+}
+// 무게·증량 칩이 바뀌면 다시 그리지 않고 해당 운동의 목표 표시만 갱신
+function refreshProg(title) {
+  const b = progBlock(activeDay, title);
+  if (!b) return;
+  document.querySelectorAll('.pg').forEach(el => { if (el.dataset.ptitle === title) el.outerHTML = progPanelHTML(b); });
+  document.querySelectorAll('.set-kg').forEach(el => {
+    if (el.dataset.kt !== title) return;
+    el.textContent = setKgText(title, el.dataset.si);
+    el.classList.toggle('up', !!currentSetUp(title)[el.dataset.si]);
+  });
+}
+function setProgStep(b, key, newKg) {
+  const w = weightInputs[b.title];
+  if (w && w.setUpDate === TODAY) { delete w.setUp; delete w.setUpDate; }   // 오늘 손으로 바꾼 칩은 새 단계 기준으로
+  if (newKg != null) {
+    weightInputs[b.title] = Object.assign({}, w, {kg: newKg, bothSide: isBothSide(b.title)});
+    if (WEIGHT_RECORDS[b.title]) WEIGHT_RECORDS[b.title].kg = newKg;
+  }
+  progStage[b.title] = Object.assign({}, progStage[b.title], {s: key, r: {}});
+  saveToStorage();
+  renderDay();
+}
+function setProgInc(b, v) {
+  if (v === progInc(b.title)) return;
+  const cur = progCur(b), p = progStage[b.title] || {};
+  const w = weightInputs[b.title];
+  if (w && w.setUpDate === TODAY) { delete w.setUp; delete w.setUpDate; }
+  // 증량 세트가 있는 단계면 목표 무게가 달라지므로 연속 달성을 다시 셈
+  progStage[b.title] = {s: cur.s, r: cur.up.some(Boolean) ? {} : Object.assign({}, p.r), i: v};
+  saveToStorage();
+  renderDay();
+}
+function setProgResult(b, ok) {
+  const date = curSetUpDate(), p = progStage[b.title] || {};
+  const next = Object.assign({}, p, {s: progCur(b).s, r: Object.assign({}, p.r)});
+  const old = next.r[date];
+  if (old && !!old.o === ok) delete next.r[date];   // 같은 버튼을 다시 누르면 취소
+  else next.r[date] = {o: ok ? 1 : 0, k: baseKgOf(b.title)};
+  // 판단에 필요한 최근 응답만 보관
+  Object.keys(next.r).sort().reverse().slice(10).forEach(d => { delete next.r[d]; });
+  progStage[b.title] = next;
+  saveToStorage();
+  refreshProg(b.title);
+}
+// 다음 세트 안내와 휴식 시간 (+kg 세트 앞에서는 30초 추가)
+function nextSetInfo(b, si) {
+  const nx = b.sets && b.sets[si];
+  if (!nx) return '마지막 세트 완료 🎉';
+  const pb = progBlock(activeDay, b.title), st = pb && progStepOn(pb, curSetUpDate());
+  const kg = st ? setKgText(b.title, si) : '';
+  return '세트 ' + nx.set + ' · ' + (kg ? kg + ' × ' : '') + (st ? st.reps[si] : nx.reps) + ' RPE ' + nx.rpe;
+}
+// 세트별 휴식(restBy)이 있는 종목은 방금 끝낸 세트 기준. 직접 고른 초가 있으면 그 값 사용
+function restBefore(b, si) {
+  const r = restFor(b);
+  if (r === '—') return r;
+  const auto = b.restBy && restSec[b.title] == null;
+  const up = b.sets[si] && (b.restBy || progBlock(activeDay, b.title)) && currentSetUp(b.title)[si];
+  if (up) return auto ? REST_UP_SEC + '초' : (parseInt(r) + PROG_EXTRA_REST) + '초';
+  return auto ? b.restBy[si - 1] + '초' : r;
 }
 function setLabelFor(title, k) {
   for (const d of Object.keys(ROUTINE)) {
@@ -1809,24 +2075,42 @@ function stampSetUpDates(data) {
   const d = data.saveDate || TODAY;
   Object.values(data.weightInputs).forEach(w => { if (w && w.setUp && !w.setUpDate) w.setUpDate = d; });
 }
-function weightsForSnapshot(targetDate) {
+function weightsForSnapshot(targetDate, dayKey) {
+  const old = workoutHistory[targetDate];
+  const dk = dayKey || (old && old.dayKey) || activeDay;
   const copy = JSON.parse(JSON.stringify(weightInputs));
   Object.keys(copy).forEach(t => {
     const w = copy[t];
     if (w && w.setUp && w.setUpDate !== targetDate) { delete w.setUp; delete w.setUpDate; }
   });
+  // 단계별 증량 종목: 그날의 단계와 세트별 +kg을 기록에 남김
+  if (ROUTINE[dk]) ROUTINE[dk].blocks.forEach(b => {
+    if (!progBlock(dk, b.title)) return;
+    const st = progStepOn(b, targetDate);
+    if (!copy[b.title]) {
+      if (baseKgOf(b.title) == null) return;
+      copy[b.title] = {kg: baseKgOf(b.title), bothSide: isBothSide(b.title)};
+    }
+    const w = copy[b.title];
+    if (st) w.stg = st.s;
+    if (!w.setUp) {
+      const m = progSetUpFor(b, targetDate);
+      if (Object.keys(m).length) { w.setUp = Object.assign({}, m); w.setUpDate = targetDate; }
+    }
+  });
   return copy;
 }
 
+// +2.5 버튼: 누를 때마다 2.5kg씩 누적(2.5 → 5 → 7.5), 길게 누르거나 칸을 비우면 해제
+const SETUP_STEP = 2.5;
 function setUpCellHTML(title, si) {
   const up = currentSetUp(title)[si];
   const has = up != null;
-  return `<div class="sw" data-wtitle="${escHtml(title)}" data-si="${si}"><button class="setup-chip${up === 5 ? ' on' : ''}" data-setup="5">+5</button><input class="setup-input${has && up !== 5 ? ' v' : ''}" type="number" min="0" max="100" step="0.5" placeholder="직접" value="${has && up !== 5 ? up : ''}"><span class="sw-u">kg</span></div>`;
+  return `<div class="sw" data-wtitle="${escHtml(title)}" data-si="${si}"><button class="setup-chip${has ? ' on' : ''}" aria-label="2.5kg 추가, 길게 누르면 해제">+2.5</button><input class="setup-input${has ? ' v' : ''}" type="number" min="0" max="100" step="0.5" placeholder="직접" value="${has ? up : ''}"><span class="sw-u">kg</span></div>`;
 }
 function refreshSetUpCell(sw) {
   const up = currentSetUp(sw.dataset.wtitle)[sw.dataset.si];
   const has = up != null;
-  const chip = sw.querySelector('.setup-chip');
   const inp = sw.querySelector('.setup-input');
   const tEl = document.getElementById('wi-' + sw.dataset.wtitle.replace(/[^a-zA-Z0-9]/g,'_') + '-uptoday');
   if (tEl) {
@@ -1834,10 +2118,11 @@ function refreshSetUpCell(sw) {
     tEl.style.display = Object.keys(m).length ? 'inline' : 'none';
     tEl.textContent = Object.keys(m).length ? '▶ 증량 : ' + setUpText(sw.dataset.wtitle, m) : '';
   }
-  if (chip) chip.classList.toggle('on', up === 5);
+  const chip = sw.querySelector('.setup-chip');
+  if (chip) chip.classList.toggle('on', has);
   if (inp) {
-    inp.classList.toggle('v', has && up !== 5);
-    if (document.activeElement !== inp) inp.value = (has && up !== 5) ? up : '';
+    inp.classList.toggle('v', has);
+    if (document.activeElement !== inp) inp.value = has ? up : '';
   }
 }
 function setSetUp(sw, val) {
@@ -1850,11 +2135,13 @@ function setSetUp(sw, val) {
   const m = Object.assign({}, currentSetUp(title));   // 다른 날짜 값이면 빈 상태에서 시작
   if (val != null && val > 0) m[si] = val; else delete m[si];
   if (Object.keys(m).length) { next.setUp = m; next.setUpDate = curSetUpDate(); }
+  else if (progBlock(activeDay, title)) { next.setUp = {}; next.setUpDate = curSetUpDate(); }   // 단계 기본값 대신 '증량 없음'
   else { delete next.setUp; delete next.setUpDate; }
   delete next.endUp;
   weightInputs[title] = next;
   saveToStorage();
   refreshSetUpCell(sw);
+  refreshProg(title);
 }
 
 function weightBadgeHTML(title) {
@@ -1994,11 +2281,12 @@ function buildRunningBlock(b, bi) {
   wrap.className = 'run-block';
   wrap.style.background = 'rgba(34,197,94,0.06)';
   wrap.style.border = runDone[activeDay] ? '1px solid rgba(34,197,94,0.5)' : '1px solid rgba(34,197,94,0.25)';
-  const phasesHTML = b.phases.map((p, i) => {
+  const sm = curStair(), plan = STAIR_PLANS[sm], phases = plan.phases || b.phases;
+  const phasesHTML = phases.map((p, i) => {
     const g = RPE_GUIDE.find(r => r.rpe === p.rpe) || RPE_GUIDE[0];
-    return `<div class="run-phase-row" style="${i < b.phases.length-1 ? 'margin-bottom:7px' : ''}"><div class="run-phase-time">${p.phase}</div><div class="run-phase-bar" style="background:${g.color}18;border:1px solid ${g.color}33"><span style="font-weight:800;color:${g.color};font-size:12px">${p.pace}${p.unit || ' km/h'}</span><span style="font-size:10px;color:#64748b">${p.label}</span></div>${rpeBadge(p.rpe)}</div>`;
+    return `<div class="run-phase-row" style="${i < phases.length-1 ? 'margin-bottom:7px' : ''}"><div class="run-phase-time">${p.phase}</div><div class="run-phase-bar" style="background:${g.color}18;border:1px solid ${g.color}33"><span style="font-weight:800;color:${g.color};font-size:12px">${p.pace}${p.unit || ' km/h'}</span><span style="font-size:10px;color:#64748b">${p.label}</span></div>${rpeBadge(p.rpe)}</div>`;
   }).join('');
-  wrap.innerHTML = `<div class="run-hdr" style="border-bottom:1px solid rgba(34,197,94,0.12)"><div style="display:flex;align-items:center;gap:9px"><div class="run-icon-wrap" style="background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3)">🏃</div><div><div class="run-title">${b.title}</div><div class="run-tag">${b.tag}</div></div></div><button class="run-done-btn" style="background:${runDone[activeDay]?'#22c55e':'rgba(34,197,94,0.15)'};border:1px solid rgba(34,197,94,0.4);color:${runDone[activeDay]?'#fff':'#4ade80'}" onclick="toggleRunDone(${bi})">${runDone[activeDay]?'✓ 완료':'완료'}</button></div><div class="run-body">${phasesHTML}<span class="run-kcal">🔥 ${b.kcal}</span><div class="run-tip">💡 ${b.tip}</div></div>`;
+  wrap.innerHTML = `<div class="run-hdr" style="border-bottom:1px solid rgba(34,197,94,0.12)"><div style="display:flex;align-items:center;gap:9px"><div class="run-icon-wrap" style="background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3)">🏃</div><div><div class="run-title">${b.title}</div><div class="run-tag">${b.tag.replace(/\d+분/, sm + '분')}</div></div></div><button class="run-done-btn" style="background:${runDone[activeDay]?'#22c55e':'rgba(34,197,94,0.15)'};border:1px solid rgba(34,197,94,0.4);color:${runDone[activeDay]?'#fff':'#4ade80'}" onclick="toggleRunDone(${bi})">${runDone[activeDay]?'✓ 완료':'완료'}</button></div><div class="run-body"><div class="stair-sel"><button data-action="stair-prev" aria-label="이전 시간">◀</button><div><b>${sm}분</b><span>${STAIR_ORDER.map(v => v === sm ? '●' : '○').join(' ')}</span></div><button data-action="stair-next" aria-label="다음 시간">▶</button></div>${phasesHTML}<span class="run-kcal">🔥 ${plan.kcal || b.kcal}</span><div class="run-tip">💡 ${b.tip}</div></div>`;
   return wrap;
 }
 function toggleRunDone(bi) { runDone[activeDay] = !runDone[activeDay]; saveToStorage(); renderDay(); }
@@ -2051,24 +2339,29 @@ function buildExBlock(b, bi, accent, dispId) {
   const bulkBg     = allDone ? 'rgba(34,197,94,0.12)' : accent + '11';
   const bulkBorder = allDone ? 'rgba(34,197,94,0.4)'  : accent + '44';
 
+  const pgB = progBlock(activeDay, b.title), pgS = pgB && progStepOn(pgB, curSetUpDate());
   const setRows = (b.sets||[]).map((s, si) => {
+    const reps = pgS ? pgS.reps[si] : String(s.reps);
+    const kgLine = pgS ? `<div class="set-kg${currentSetUp(b.title)[si] ? ' up' : ''}" data-kt="${escHtml(b.title)}" data-si="${si}">${setKgText(b.title, si)}</div>` : '';
     const checked  = !!checks[activeDay][bi + '-' + si];
     const isWU     = s.set === 'WU';
     const setColor = isWU ? '#475569' : checked ? '#4ade80' : accent;
-    return `<tr class="set-row ${checked?'checked':''}" data-action="toggle-set" data-bi="${bi}" data-si="${si}"><td style="font-weight:900;color:${setColor};font-size:12px"><span class="cb-wrap"><span class="cb-box" style="border:2px solid ${isWU?'#47556944':(checked?'#22c55e':accent+'66')};background:${checked?'#22c55e':'transparent'};color:#fff">${checked?'✓':''}</span>${s.set}</span></td><td class="set-reps${String(s.reps).length>4?' long':''} ${checked?'checked':''}">${String(s.reps).replace(/\+/g,'+<wbr>')}</td><td>${rpeBadge(s.rpe)}</td>${b.noWeight ? '' : `<td>${setUpCellHTML(b.title, si)}</td>`}</tr>`;
+    return `<tr class="set-row ${checked?'checked':''}" data-action="toggle-set" data-bi="${bi}" data-si="${si}"><td style="font-weight:900;color:${setColor};font-size:12px"><span class="cb-wrap"><span class="cb-box" style="border:2px solid ${isWU?'#47556944':(checked?'#22c55e':accent+'66')};background:${checked?'#22c55e':'transparent'};color:#fff">${checked?'✓':''}</span>${s.set}</span></td><td class="set-reps${reps.length>4?' long':''} ${checked?'checked':''}">${reps.replace(/\+/g,'+<wbr>')}${kgLine}</td><td>${rpeBadge(s.rpe)}</td>${b.noWeight ? '' : `<td>${setUpCellHTML(b.title, si)}</td>`}</tr>`;
   }).join('');
 
   const illustHTML = hasPhoto ? `<div class="illust-grid"><div class="illust-card" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06)"><div class="illust-label" style="color:#475569">⚪ 이완</div><div class="illust-svg-wrap">${photo.ext}</div><div class="illust-phase">시작 자세</div></div><div class="illust-card" style="background:${isCable?'rgba(34,211,238,0.06)':'rgba(167,139,250,0.06)'};border:1px solid ${isCable?'rgba(34,211,238,0.2)':'rgba(167,139,250,0.25)'}"><div class="illust-label" style="color:${isCable?'#22d3ee':'#a78bfa'}">${isCable?'🔵 수축':'🟣 수축'}</div><div class="illust-svg-wrap">${photo.con}</div><div class="illust-phase">끝 자세</div></div></div>` : '';
 
   if (b.cutTag) wrap._cutTag = b.cutTag;
 
-  wrap.innerHTML = `<div class="ex-hdr" role="button" data-action="toggle-block"><div class="ex-hdr-left"><div class="ex-id" style="background:${idColor}22;border:1px solid ${idColor}44;color:${idColor}">${allDone?'✓':(dispId||b.id)}</div><div><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><span class="ex-name ${allDone?'done':''}">${b.title}</span>${badges}</div><div class="ex-meta">${muscleDot(b.muscle)}${equipTag(b.equip)}<span class="progress-dot" style="color:${allDone?'#22c55e':'#475569'}">${doneSets}/${validSets.length}세트</span></div></div></div><div class="ex-hdr-right"><button class="bulk-btn" style="background:${bulkBg};border:1px solid ${bulkBorder};color:${bulkColor}" data-action="bulk-check" data-bi="${bi}" data-val="${!allDone}">${allDone?'✓ 완료':'일괄 완료'}</button>${restSelectHTML(b)}<span class="chevron">▼</span></div></div><div class="ex-body">${(b.noWeight ? '' : weightBadgeHTML(b.title))}${illustHTML}<button class="next-set-btn ${allDone?'all-done':''}" data-action="next-set" data-bi="${bi}">${allDone ? '✓ 전체 완료됨' : '▶ 다음 세트 완료 (' + (doneSets+1) + '/' + validSets.length + '세트)'}</button><div style="overflow-x:auto"><table class="set-table${b.noWeight ? ' nw' : ''}"><thead><tr class="set-thead"><th>세트</th><th>횟수</th><th>RPE</th>${b.noWeight ? '' : '<th>증량</th>'}</tr></thead><tbody>${setRows}</tbody></table></div><div class="ex-tip" style="border-left-color:${isInjury?'#fbbf24':accent}">💡 ${b.tip}</div>${noteWrapHTML(b.title)}</div>`;
+  wrap.innerHTML = `<div class="ex-hdr" role="button" data-action="toggle-block"><div class="ex-hdr-left"><div class="ex-id" style="background:${idColor}22;border:1px solid ${idColor}44;color:${idColor}">${allDone?'✓':(dispId||b.id)}</div><div><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><span class="ex-name ${allDone?'done':''}">${b.title}</span>${badges}</div><div class="ex-meta">${muscleDot(b.muscle)}${equipTag(b.equip)}<span class="progress-dot" style="color:${allDone?'#22c55e':'#475569'}">${doneSets}/${validSets.length}세트</span></div></div></div><div class="ex-hdr-right"><button class="bulk-btn" style="background:${bulkBg};border:1px solid ${bulkBorder};color:${bulkColor}" data-action="bulk-check" data-bi="${bi}" data-val="${!allDone}">${allDone?'✓ 완료':'일괄 완료'}</button>${restSelectHTML(b)}<span class="chevron">▼</span></div></div><div class="ex-body">${pgB ? progPanelHTML(pgB) : ''}${(b.noWeight ? '' : weightBadgeHTML(b.title))}${illustHTML}<button class="next-set-btn ${allDone?'all-done':''}" data-action="next-set" data-bi="${bi}">${allDone ? '✓ 전체 완료됨' : '▶ 다음 세트 완료 (' + (doneSets+1) + '/' + validSets.length + '세트)'}</button><div style="overflow-x:auto"><table class="set-table${b.noWeight ? ' nw' : ''}"><thead><tr class="set-thead"><th>세트</th><th>횟수</th><th>RPE</th>${b.noWeight ? '' : '<th>증량</th>'}</tr></thead><tbody>${setRows}</tbody></table></div><div class="ex-tip" style="border-left-color:${isInjury?'#fbbf24':accent}">💡 ${b.tip}</div>${noteWrapHTML(b.title)}</div>`;
   return wrap;
 }
 function restSelectHTML(b) {
   const cur = restFor(b), curSec = cur === '—' ? 0 : (parseInt(cur) || 0);
-  let opts = `<option value="0"${curSec === 0 ? ' selected' : ''}>끔</option>`;
-  for (let s = 5; s <= 120; s += 5) opts += `<option value="${s}"${s === curSec ? ' selected' : ''}>${s}초</option>`;
+  const auto = b.restBy && restSec[b.title] == null;
+  const autoTxt = b.restBy ? [...new Set(b.restBy.slice(0, b.sets.length))].join('·') + '초' : '';
+  let opts = (b.restBy ? `<option value="auto"${auto ? ' selected' : ''}>${autoTxt}</option>` : '') + `<option value="0"${curSec === 0 ? ' selected' : ''}>끔</option>`;
+  for (let s = 5; s <= 120; s += 5) opts += `<option value="${s}"${s === curSec && !auto ? ' selected' : ''}>${s}초</option>`;
   if (curSec > 0 && (curSec % 5 || curSec > 120)) opts += `<option value="${curSec}" selected>${curSec}초</option>`;
   return `<select class="rest-sel" data-action="rest-sel" data-rtitle="${escHtml(b.title)}" title="휴식 시간">${opts}</select>`;
 }
@@ -2209,6 +2502,7 @@ function ensureDayKeys() {
     // 지난번 증량 칩을 오늘의 시작값으로 이어받기 (수정·해제 가능). 지난 이력은 prevSetUp에 보관
     Object.keys(weightInputs).forEach(t => {
       const w = weightInputs[t];
+      if (isProgTitle(t)) return;   // 단계별 증량 종목은 단계가 오늘의 시작값을 정함
       if (w && w.setUp && w.setUpDate && w.setUpDate < TODAY) {
         w.prevSetUp = {date: w.setUpDate, setUp: JSON.parse(JSON.stringify(w.setUp))};
         w.setUpDate = TODAY;
@@ -2380,7 +2674,7 @@ function renderDay() {
   if (dayHdr)  dayHdr.classList.remove('hidden');
   if (rpeBtn)  rpeBtn.classList.remove('hidden');
 
-  document.getElementById('order-note').textContent = '📐 ' + day.orderNote;
+  document.getElementById('order-note').textContent = '📐 ' + day.orderNote.replace('천국의 계단 35분', '천국의 계단 ' + curStair() + '분');
 
   const hdr = document.getElementById('day-hdr');
   hdr.style.background = day.accent + '10';
@@ -2427,7 +2721,7 @@ function renderDay() {
   }
 
   document.getElementById('cooldown-text').textContent = day.cooldown;
-  document.getElementById('total-time').textContent = '⏱ ' + day.totalTime;
+  document.getElementById('total-time').textContent = '⏱ ' + day.totalTime.replace(/\d+/, v => v - (35 - curStair()));
   document.getElementById('total-time').style.color = day.accent;
   updateProgress();
 }
@@ -3215,8 +3509,8 @@ function buildCalDetail(dStr) {
   // 러닝
   if (rec.runDone) {
     blocks += `<div class="cal-record-block">
-      <div class="cal-record-name">🏃 트레드밀 러닝</div>
-      <div class="cal-record-meta"><span class="cal-record-run">✓ 완료 (30분)</span></div>
+      <div class="cal-record-name">${rec.stair ? '🪜 천국의 계단' : '🏃 트레드밀 러닝'}</div>
+      <div class="cal-record-meta"><span class="cal-record-run">✓ 완료 (${rec.stair || 30}분)</span></div>
     </div>`;
   }
   // 각 운동
@@ -3237,6 +3531,9 @@ function buildCalDetail(dStr) {
       const parts = Object.keys(w.setUp).sort((x, y) => x - y).map(k => `${b.sets[k] ? b.sets[k].set : (+k + 1)}세트(+${w.setUp[k]})`);
       if (parts.length) kgText += ' · 증량 : ' + parts.join(' / ');
     }
+
+    const _st = w && w.stg && progBlock(rec.dayKey, b.title) && progStepBy(b, w.stg);
+    if (_st) kgText += (kgText ? ' · ' : '') + _st.n;
 
     blocks += `<div class="cal-record-block">
       <div class="cal-record-name">${b.title}</div>
@@ -3284,6 +3581,7 @@ function deleteHistoryRecord(dStr) {
 // ── 수정 모드 진입/해제 ──────────────────────────────────
 function enterEditMode(dStr) {
   editDate = dStr;
+  editStair = (workoutHistory[dStr] && workoutHistory[dStr].stair) || 35;
   // 해당 날짜의 기존 기록 불러와서 checks/runDone 세팅
   const rec = workoutHistory[dStr];
   if (rec) {
@@ -3312,10 +3610,28 @@ function enterEditMode(dStr) {
 
 function exitEditMode() {
   editDate = null;
+  editStair = null;
   const banner = document.getElementById('edit-banner');
   if (banner) banner.classList.add('hidden');
   renderDay();
 }
+
+// +2.5 버튼 길게 누르기(0.6초) → 그 세트의 증량 해제
+let _chipHoldTimer = null, _chipHeld = false;
+document.addEventListener('pointerdown', function(e) {
+  _chipHeld = false;
+  clearTimeout(_chipHoldTimer);
+  const chip = e.target.closest && e.target.closest('.setup-chip');
+  if (!chip) return;
+  _chipHoldTimer = setTimeout(() => {
+    _chipHeld = true;
+    setSetUp(chip.closest('.sw'), null);
+    buzz(40);
+    showToast('증량 해제');
+  }, 600);
+});
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => clearTimeout(_chipHoldTimer)));
+document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.setup-chip')) e.preventDefault(); });
 
 // ── 13. 이벤트 위임 (document 레벨 통합) ─────────────────
 document.addEventListener('click', function(e) {
@@ -3325,9 +3641,9 @@ document.addEventListener('click', function(e) {
   if (swEl) {
     const chip = e.target.closest('.setup-chip');
     if (chip) {
-      const v = parseFloat(chip.dataset.setup);
-      const cur = currentSetUp(swEl.dataset.wtitle)[swEl.dataset.si];
-      setSetUp(swEl, cur === v ? null : v);   // 같은 칩 다시 탭하면 해제
+      if (_chipHeld) { _chipHeld = false; return; }   // 길게 눌러 해제한 직후의 클릭은 무시
+      const cur = currentSetUp(swEl.dataset.wtitle)[swEl.dataset.si] || 0;
+      setSetUp(swEl, Math.min(100, cur + SETUP_STEP));
     }
     return;
   }
@@ -3352,6 +3668,7 @@ document.addEventListener('click', function(e) {
       WEIGHT_RECORDS[title] = {kg, bothSide: isBoth, date: TODAY};
     }
     saveToStorage();
+    refreshProg(title);
     // 저장 후 배지 업데이트: 최근 기록 ▶ 오늘 기록
     const inputId2 = 'wi-' + title.replace(/[^a-zA-Z0-9]/g,'_');
     const arrowEl  = document.getElementById(inputId2 + '-arrow');
@@ -3536,6 +3853,28 @@ document.addEventListener('click', function(e) {
     return;
   }
 
+  if (action === 'stair-prev') { moveStair(-1); return; }
+  if (action === 'stair-next') { moveStair(1);  return; }
+
+  // ── 단계별 증량 ─────────────────────────────────────────
+  if (action.startsWith('prog-')) {
+    const pg = calAction.closest('.pg');
+    const b = pg && progBlock(activeDay, pg.dataset.ptitle);
+    if (!b) return;
+    const steps = progSteps(b), cur = progCur(b);
+    if (action === 'prog-res') setProgResult(b, calAction.dataset.ok === '1');
+    else if (action === 'prog-inc') setProgInc(b, parseFloat(calAction.dataset.inc));
+    else if (action === 'prog-step') {
+      const to = progStepBy(b, calAction.dataset.step);
+      if (to && to !== cur) showModal(b.title + '\n' + to.n + ' ' + to.t + '(으)로 바꿀까요?\n연속 달성 횟수는 0부터 다시 셉니다.', '바꾸기', 'blue', () => setProgStep(b, to.s));
+    } else if (action === 'prog-up') {
+      const next = steps[steps.indexOf(cur) + 1];
+      if (next) { setProgStep(b, next.s); showToast('⬆ ' + next.n + ' 시작'); }
+      else { const kg = baseKgOf(b.title) + progInc(b.title); setProgStep(b, '1', kg); showToast('⬆ 기준 무게 ' + kg + 'kg · 1단계 시작'); }
+    }
+    return;
+  }
+
   if (action === 'next-set') {
     const bi = parseInt(calAction.dataset.bi);
     const b  = ROUTINE[activeDay].blocks[bi];
@@ -3552,12 +3891,7 @@ document.addEventListener('click', function(e) {
     // 방금 체크한 세트에 맞는 휴식 타이머 시작
     const day = ROUTINE[activeDay];
     if (restFor(b) !== '—') {
-      const nextSi = targetSi + 1;
-      const nextSet = b.sets[nextSi];
-      const nextInfo = nextSet
-        ? '세트 ' + nextSet.set + ' · ' + nextSet.reps + ' RPE ' + nextSet.rpe
-        : '마지막 세트 완료 🎉';
-      startRestTimer(restFor(b), b.title, nextInfo, day.accent);
+      startRestTimer(restBefore(b, targetSi + 1), b.title, nextSetInfo(b, targetSi + 1), day.accent);
     }
     return;
   }
@@ -3573,13 +3907,7 @@ document.addEventListener('click', function(e) {
       const day = ROUTINE[activeDay];
       const b   = day && day.blocks[bi];
       if (b && !b.isRunning && restFor(b) !== '—') {
-        // 다음 세트 정보
-        const nextSi  = si + 1;
-        const nextSet = b.sets && b.sets[nextSi];
-        const nextInfo = nextSet
-          ? `세트 ${nextSet.set} · ${nextSet.reps} RPE ${nextSet.rpe}`
-          : '마지막 세트 완료 🎉';
-        startRestTimer(restFor(b), b.title, nextInfo, day.accent);
+        startRestTimer(restBefore(b, si + 1), b.title, nextSetInfo(b, si + 1), day.accent);
       }
     }
     return;
@@ -3659,7 +3987,10 @@ document.addEventListener('input', function(e) {
 document.addEventListener('change', function(e) {
   if (e.target.classList && e.target.classList.contains('rest-sel')) {
     const t = e.target.dataset.rtitle, v = parseInt(e.target.value);
-    if (t) { restSec[t] = isNaN(v) ? 0 : v; saveToStorage(); }
+    if (t) {
+      if (e.target.value === 'auto') delete restSec[t]; else restSec[t] = isNaN(v) ? 0 : v;
+      saveToStorage(); refreshProg(t);
+    }
     return;
   }
   if (e.target.id === 'import-file-input') {
